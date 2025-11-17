@@ -8,11 +8,13 @@ import (
 	"fmt"
 )
 
+// Service - сервис для работы с интеграциями и проверкой связанных аккаунтов.
 type Service struct {
 	integrationRepo repository.IntegrationRepository
 	accRepo         repository.AccountRepository
 }
 
+// NewService - создаёт новый сервис интеграций.
 func NewService(integrRepo repository.IntegrationRepository, accRepo repository.AccountRepository) *Service {
 	return &Service{
 		integrationRepo: integrRepo,
@@ -20,6 +22,7 @@ func NewService(integrRepo repository.IntegrationRepository, accRepo repository.
 	}
 }
 
+// CreateIntegration - создаёт новую интеграцию.
 func (s *Service) CreateIntegration(ctx context.Context, integration *domain.Integration) error {
 	if _, err := s.accRepo.Get(ctx, integration.AccountID); err != nil {
 		return fmt.Errorf("account with id %s not found: %w", integration.AccountID, err)
@@ -36,6 +39,7 @@ func (s *Service) CreateIntegration(ctx context.Context, integration *domain.Int
 	return nil
 }
 
+// DeleteIntegration - удаляет интеграцию по ID.
 func (s *Service) DeleteIntegration(ctx context.Context, id string) error {
 	if err := s.integrationRepo.Delete(ctx, id); err != nil {
 		return fmt.Errorf("error deleting integration: %w", err)
@@ -43,6 +47,7 @@ func (s *Service) DeleteIntegration(ctx context.Context, id string) error {
 	return nil
 }
 
+// GetIntegration - возвращает интеграцию по её ID.
 func (s *Service) GetIntegration(ctx context.Context, id string) (*domain.Integration, error) {
 	integration, err := s.integrationRepo.Get(ctx, id)
 	if err != nil {
@@ -51,6 +56,7 @@ func (s *Service) GetIntegration(ctx context.Context, id string) (*domain.Integr
 	return integration, nil
 }
 
+// UpdateIntegration - обновляет существующую интеграцию.
 func (s *Service) UpdateIntegration(ctx context.Context, integration *domain.Integration) error {
 	if _, err := s.integrationRepo.Get(ctx, integration.ID); err != nil {
 		return fmt.Errorf("integration with id %s not found: %w", integration.ID, err)
@@ -67,6 +73,7 @@ func (s *Service) UpdateIntegration(ctx context.Context, integration *domain.Int
 	return nil
 }
 
+// GetByAccountId - возвращает все интеграции, связанные с указанным аккаунтом.
 func (s *Service) GetByAccountId(ctx context.Context, accountId string) ([]domain.Integration, error) {
 	integrations, err := s.integrationRepo.GetByAccountId(ctx, accountId)
 	if err != nil {
