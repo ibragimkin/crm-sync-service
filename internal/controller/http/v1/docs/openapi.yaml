@@ -1,0 +1,376 @@
+openapi: 3.0.3
+info:
+  title: Account Service API
+  version: 1.0.0
+  description: API для управления аккаунтами и интеграциями
+
+#servers:
+#  - url: http://localhost:8090
+#    description: myserver
+
+paths:
+  /accounts:
+    post:
+      summary: Создать аккаунт
+      operationId: createAccount
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Account'
+      responses:
+        '201':
+          description: Аккаунт создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          description: Неверный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    get:
+      summary: Получить список аккаунтов
+      operationId: getAllAccounts
+      responses:
+        '200':
+          description: Список аккаунтов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /accounts/{id}:
+    get:
+      summary: Получить аккаунт по ID
+      operationId: getAccountById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID аккаунта
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Аккаунт найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '404':
+          description: Аккаунт не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: Обновить аккаунт
+      operationId: updateAccount
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID аккаунта
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Account'
+      responses:
+        '200':
+          description: Аккаунт обновлён
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        '400':
+          description: Неверный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Аккаунт не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Удалить аккаунт
+      operationId: deleteAccount
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID аккаунта
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Аккаунт удалён
+        '404':
+          description: Аккаунт не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /integrations:
+    post:
+      summary: Создать интеграцию
+      operationId: createIntegration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Integration'
+      responses:
+        '201':
+          description: Интеграция создана
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+        '400':
+          description: Неверный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /integrations/{id}:
+    get:
+      summary: Получить интеграцию по ID
+      operationId: getIntegrationById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID интеграции
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Интеграция найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+        '404':
+          description: Интеграция не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    put:
+      summary: Обновить интеграцию
+      operationId: updateIntegration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID интеграции
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Integration'
+      responses:
+        '200':
+          description: Интеграция обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Integration'
+        '400':
+          description: Неверный запрос
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Интеграция не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Удалить интеграцию
+      operationId: deleteIntegration
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID интеграции
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Интеграция удалена
+        '404':
+          description: Интеграция не найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /accounts/{accountId}/integrations:
+    get:
+      summary: Получить интеграции по ID аккаунта
+      operationId: getIntegrationsByAccountId
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          description: ID аккаунта
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Список интеграций
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Integration'
+        '404':
+          description: Интеграции не найдены
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Внутренняя ошибка сервера
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    Account:
+      type: object
+      properties:
+        id:
+          type: string
+          description: ID аккаунта
+        access_token:
+          type: string
+          description: Токен доступа
+        refresh_token:
+          type: string
+          description: Токен обновления
+        expires:
+          type: integer
+          format: int64
+          description: Дата просрочки (unix timestamp)
+      required:
+        - id
+        - access_token
+        - refresh_token
+        - expires
+
+    Integration:
+      type: object
+      properties:
+        id:
+          type: string
+          description: ID интеграции
+        account_id:
+          type: string
+          description: ID аккаунта
+        secret_key:
+          type: string
+          description: Секретный ключ
+        client_id:
+          type: string
+          description: Идентификатор клиента
+        redirect_url:
+          type: string
+          description: Адрес перенаправления
+        auth_code:
+          type: string
+          description: Код авторизации
+      required:
+        - id
+        - account_id
+        - secret_key
+        - client_id
+        - redirect_url
+        - auth_code
+
+    Error:
+      type: object
+      properties:
+        message:
+          type: string
+      required:
+        - message

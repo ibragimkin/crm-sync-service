@@ -56,5 +56,18 @@ func (r *AccountDb) Get(ctx context.Context, id string) (*domain.Account, error)
 	} else {
 		return nil, fmt.Errorf("account with id %v does not exist", id)
 	}
+}
+
+func (r *AccountDb) GetAll(ctx context.Context) ([]domain.Account, error) {
+	result := make([]domain.Account, 0, len(r.data))
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	for _, account := range r.data {
+		result = append(result, *account)
+	}
+	if len(result) == 0 {
+		return nil, fmt.Errorf("no accounts found")
+	}
+	return result, nil
 
 }

@@ -58,7 +58,7 @@ func (r *IntegrationDb) Get(ctx context.Context, id string) (*domain.Integration
 	}
 }
 
-// TODO: В случае высокой нагрузки на сервис оптимизирую под время выполнения O(1).
+// TODO: В случае высокой нагрузки на сервис оптимизирую под время выполнения O(1). (сейчас проходим по всей мапе и проверяем каждое значение)
 func (r *IntegrationDb) GetByAccountId(ctx context.Context, accountId string) ([]domain.Integration, error) {
 	r.mu.RLock()
 	defer r.mu.RUnlock()
