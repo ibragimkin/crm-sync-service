@@ -1,8 +1,10 @@
 package v1
 
-import "account-service/internal/application/service"
+import (
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service"
+)
 
 type V1 struct {
-	a service.Account
-	i service.Integration
+	accountService     service.Account
+	integrationService service.Integration
 }

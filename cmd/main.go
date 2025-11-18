@@ -1,11 +1,11 @@
 package main
 
 import (
-	"account-service/config"
-	"account-service/internal/application/service/account"
-	"account-service/internal/application/service/integration"
-	"account-service/internal/controller/http"
-	"account-service/internal/infrastructure/db"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/config"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/controller/http"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/infrastructure/db"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/account"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/integration"
 	"log"
 	nethttp "net/http"
 )
@@ -13,8 +13,7 @@ import (
 func main() {
 	cfg, err := config.LoadConfig()
 	if err != nil {
-		cfg = &config.Config{}
-		cfg.HttpPort = "8080"
+		log.Fatalf("Error loading config: %s\n", err)
 	}
 	accountRepo := db.NewAccountRepository()
 	integrationRepo := db.NewIntegrationRepository()

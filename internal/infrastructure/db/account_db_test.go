@@ -1,9 +1,9 @@
 package db_test
 
 import (
-	"account-service/internal/domain"
-	"account-service/internal/infrastructure/db"
 	"context"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/infrastructure/db"
 	"testing"
 
 	"github.com/stretchr/testify/require"

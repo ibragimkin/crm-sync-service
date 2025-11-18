@@ -1,9 +1,9 @@
 package db
 
 import (
-	"account-service/internal/domain"
 	"context"
 	"fmt"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 	"sync"
 )
 

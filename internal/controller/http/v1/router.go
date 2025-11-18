@@ -1,14 +1,14 @@
 package v1
 
 import (
-	"account-service/internal/application/service"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service"
 	"github.com/go-chi/chi/v5"
 )
 
 func NewRoutes(r chi.Router, accountService service.Account, integrationService service.Integration) {
 	h := V1{
-		a: accountService,
-		i: integrationService,
+		accountService:     accountService,
+		integrationService: integrationService,
 	}
 	r.Route("/accounts", func(r chi.Router) {
 		r.Post("/", h.CreateAccount)

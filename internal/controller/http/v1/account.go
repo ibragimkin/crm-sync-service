@@ -1,9 +1,9 @@
 package v1
 
 import (
-	"account-service/internal/domain"
 	_ "context"
 	"encoding/json"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -18,7 +18,7 @@ func (h *V1) CreateAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.a.CreateAccount(ctx, &acc); err != nil {
+	if err := h.accountService.CreateAccount(ctx, &acc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -33,7 +33,7 @@ func (h *V1) CreateAccount(w http.ResponseWriter, r *http.Request) {
 func (h *V1) GetAllAccounts(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
-	accounts, err := h.a.GetAllAccounts(ctx)
+	accounts, err := h.accountService.GetAllAccounts(ctx)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -54,7 +54,7 @@ func (h *V1) GetAccountByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	acc, err := h.a.GetAccount(ctx, &domain.Account{ID: id})
+	acc, err := h.accountService.GetAccount(ctx, &domain.Account{ID: id})
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -89,7 +89,7 @@ func (h *V1) UpdateAccount(w http.ResponseWriter, r *http.Request) {
 		acc.ID = id
 	}
 
-	if err := h.a.UpdateAccount(ctx, &acc); err != nil {
+	if err := h.accountService.UpdateAccount(ctx, &acc); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -109,7 +109,7 @@ func (h *V1) DeleteAccount(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.a.DeleteAccount(ctx, &domain.Account{ID: id}); err != nil {
+	if err := h.accountService.DeleteAccount(ctx, &domain.Account{ID: id}); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}

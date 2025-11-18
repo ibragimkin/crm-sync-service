@@ -1,10 +1,10 @@
 package service_test
 
 import (
-	"account-service/internal/application/service/integration"
-	"account-service/internal/domain"
 	"context"
 	"errors"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/integration"
 	"testing"
 
 	"github.com/golang/mock/gomock"

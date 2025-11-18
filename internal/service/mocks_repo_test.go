@@ -5,7 +5,7 @@
 package service_test
 
 import (
-	domain "account-service/internal/domain"
+	domain "git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 	context "context"
 	reflect "reflect"
 

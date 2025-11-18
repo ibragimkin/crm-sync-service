@@ -1,21 +1,21 @@
 package integration
 
 import (
-	"account-service/internal/application/repository"
-	"account-service/internal/domain"
 	"context"
 	"errors"
 	"fmt"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service"
 )
 
 // Service - сервис для работы с интеграциями и проверкой связанных аккаунтов.
 type Service struct {
-	integrationRepo repository.IntegrationRepository
-	accRepo         repository.AccountRepository
+	integrationRepo service.IntegrationRepository
+	accRepo         service.AccountRepository
 }
 
 // NewService - создаёт новый сервис интеграций.
-func NewService(integrRepo repository.IntegrationRepository, accRepo repository.AccountRepository) *Service {
+func NewService(integrRepo service.IntegrationRepository, accRepo service.AccountRepository) *Service {
 	return &Service{
 		integrationRepo: integrRepo,
 		accRepo:         accRepo,

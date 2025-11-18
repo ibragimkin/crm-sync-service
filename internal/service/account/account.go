@@ -1,21 +1,21 @@
 package account
 
 import (
-	"account-service/internal/application/repository"
-	"account-service/internal/domain"
 	"context"
-	"errors"
 	"fmt"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service"
+	"github.com/hashicorp/go-multierror"
 )
 
 // Service - сервис для работы с аккаунтами и связанными интеграциями.
 type Service struct {
-	accountRepo     repository.AccountRepository
-	integrationRepo repository.IntegrationRepository
+	accountRepo     service.AccountRepository
+	integrationRepo service.IntegrationRepository
 }
 
 // NewService - создаёт новый сервис аккаунтов.
-func NewService(accountRepo repository.AccountRepository, integrRepo repository.IntegrationRepository) *Service {
+func NewService(accountRepo service.AccountRepository, integrRepo service.IntegrationRepository) *Service {
 	return &Service{
 		accountRepo:     accountRepo,
 		integrationRepo: integrRepo}
@@ -34,15 +34,15 @@ func (s *Service) CreateAccount(ctx context.Context, account *domain.Account) er
 func (s *Service) DeleteAccount(ctx context.Context, account *domain.Account) error {
 	integrations, err := s.integrationRepo.GetByAccountId(ctx, account.ID)
 	if err == nil && len(integrations) > 0 {
-		errs := make([]error, 0)
+		var errs *multierror.Error
 		for _, integration := range integrations {
 			err := s.integrationRepo.Delete(ctx, integration.ID)
 			if err != nil {
-				errs = append(errs, err)
+				errs = multierror.Append(errs, err)
 			}
 		}
-		if len(errs) > 0 {
-			return fmt.Errorf("failed to delete integrations: %w", errors.Join(errs...))
+		if errs != nil && errs.Len() > 0 {
+			return fmt.Errorf("failed to delete integrations: %s", errs.Error())
 		}
 	}
 

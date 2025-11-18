@@ -1,17 +1,13 @@
 package http
 
 import (
-	"account-service/internal/application/service"
-	v1 "account-service/internal/controller/http/v1"
 	_ "embed"
+	v1 "git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/controller/http/v1"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
-	swagmiddleware "github.com/go-openapi/runtime/middleware"
 	"net/http"
 )
-
-//go:embed v1/docs/openapi.yaml
-var OpenAPISpec []byte
 
 func NewRouter(accountSvc service.Account, integrationSvc service.Integration) http.Handler {
 	r := chi.NewRouter()
@@ -20,20 +16,7 @@ func NewRouter(accountSvc service.Account, integrationSvc service.Integration) h
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 
-	r.Get("/swagger/openapi.yml", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/yaml")
-		_, _ = w.Write(OpenAPISpec)
-	})
-
-	swaggerOpts := swagmiddleware.SwaggerUIOpts{
-		SpecURL: "/swagger/openapi.yml",
-		Path:    "/swagger",
-	}
-
-	swaggerHandler := swagmiddleware.SwaggerUI(swaggerOpts, nil)
-
-	r.Handle("/swagger", swaggerHandler)
-	r.Handle("/swagger/*", swaggerHandler)
+	v1.AddSwagger(r)
 
 	r.Get("/healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.WriteHeader(http.StatusOK)

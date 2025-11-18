@@ -1,8 +1,8 @@
 package v1
 
 import (
-	"account-service/internal/domain"
 	"encoding/json"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -11,19 +11,19 @@ import (
 func (h *V1) CreateIntegration(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 
-	var integ domain.Integration
-	if err := json.NewDecoder(r.Body).Decode(&integ); err != nil {
+	var integration domain.Integration
+	if err := json.NewDecoder(r.Body).Decode(&integration); err != nil {
 		http.Error(w, "invalid body", http.StatusBadRequest)
 		return
 	}
 
-	if err := h.i.CreateIntegration(ctx, &integ); err != nil {
+	if err := h.integrationService.CreateIntegration(ctx, &integration); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	w.WriteHeader(http.StatusCreated)
-	if err := json.NewEncoder(w).Encode(integ); err != nil {
+	if err := json.NewEncoder(w).Encode(integration); err != nil {
 		http.Error(w, "encode error", http.StatusInternalServerError)
 		return
 	}
@@ -37,18 +37,18 @@ func (h *V1) GetIntegrationByID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	integ, err := h.i.GetIntegration(ctx, id)
+	integration, err := h.integrationService.GetIntegration(ctx, id)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	if integ == nil {
+	if integration == nil {
 		http.Error(w, "not found", http.StatusNotFound)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(integ); err != nil {
+	if err := json.NewEncoder(w).Encode(integration); err != nil {
 		http.Error(w, "encode error", http.StatusInternalServerError)
 		return
 	}
@@ -62,23 +62,23 @@ func (h *V1) UpdateIntegration(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var integ domain.Integration
-	if err := json.NewDecoder(r.Body).Decode(&integ); err != nil {
+	var integration domain.Integration
+	if err := json.NewDecoder(r.Body).Decode(&integration); err != nil {
 		http.Error(w, "invalid body", http.StatusBadRequest)
 		return
 	}
 
-	if integ.ID == "" {
-		integ.ID = id
+	if integration.ID == "" {
+		integration.ID = id
 	}
 
-	if err := h.i.UpdateIntegration(ctx, &integ); err != nil {
+	if err := h.integrationService.UpdateIntegration(ctx, &integration); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(integ); err != nil {
+	if err := json.NewEncoder(w).Encode(integration); err != nil {
 		http.Error(w, "encode error", http.StatusInternalServerError)
 		return
 	}
@@ -92,7 +92,7 @@ func (h *V1) DeleteIntegration(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if err := h.i.DeleteIntegration(ctx, id); err != nil {
+	if err := h.integrationService.DeleteIntegration(ctx, id); err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -108,7 +108,7 @@ func (h *V1) GetIntegrationByAccountID(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	integrations, err := h.i.GetByAccountId(ctx, accountID)
+	integrations, err := h.integrationService.GetByAccountId(ctx, accountID)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
