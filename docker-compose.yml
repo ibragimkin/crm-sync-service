@@ -8,6 +8,7 @@ services:
       - "8090:8090"
     environment:
       HTTP_PORT: 8090
+      SUBDOMAIN: "testibrkindarov.amocrm.ru"
     networks:
       - app-network
 volumes:

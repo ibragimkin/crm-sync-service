@@ -33,7 +33,9 @@ type TokenExchangeResponse struct {
 }
 
 type ErrorResponse struct {
-	Status string `json:"status"`
-	Title  string `json:"title"`
 	Detail string `json:"detail"`
+	Hint   string `json:"hint"`
+	Status int    `json:"status"`
+	Title  string `json:"title"`
+	Type   string `json:"type"`
 }

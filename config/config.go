@@ -1,13 +1,15 @@
 package config
 
 import (
+	""
 	"fmt"
 	"os"
 )
 
 // Config содержит все конфигурационные параметры приложения
 type Config struct {
-	HttpPort string // Порт для HTTP сервера
+	HttpPort  string // Порт для HTTP сервера
+	Subdomain string // Адрес профиля amocrm
 }
 
 // mustGetEnv получает значение обязательной переменной окружения или возвращает ошибку если она пустая
@@ -25,11 +27,14 @@ func LoadConfig() (*Config, error) {
 
 	httpPort, err := mustGetEnv("HTTP_PORT")
 	if err != nil {
-		return &Config{
-			HttpPort: "8080", // значение по умолчанию
-		}, nil
+		httpPort = "8080"
+	}
+	subdomain, err := mustGetEnv("SUBDOMAIN")
+	if err != nil {
+		return nil, err
 	}
 	return &Config{
-		HttpPort: httpPort,
+		HttpPort:  httpPort,
+		Subdomain: subdomain,
 	}, nil
 }

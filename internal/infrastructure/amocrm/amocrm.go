@@ -71,8 +71,8 @@ func (c *Client) SendUpdateTokenRequest(ctx context.Context, account *domain.Acc
 			resp.StatusCode, err)
 	}
 
-	return nil, fmt.Errorf("amoCRM error %d: %s – %s",
-		resp.StatusCode, errResp.Title, errResp.Detail)
+	return nil, fmt.Errorf("amoCRM error %d: %s\n %s\n %s",
+		errResp.Status, errResp.Title, errResp.Detail, errResp.Hint)
 }
 
 func (c *Client) GetAccessTokenRequest(ctx context.Context, integration *domain.Integration) (*domain.Account, error) {
@@ -86,26 +86,26 @@ func (c *Client) GetAccessTokenRequest(ctx context.Context, integration *domain.
 	}
 	jsonBody, err := json.Marshal(body)
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal request: %w", err)
+		return nil, fmt.Errorf("%v: failed to marshal request: %w", http.StatusInternalServerError, err)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(jsonBody))
 	if err != nil {
-		return nil, fmt.Errorf("failed to build request: %w", err)
+		return nil, fmt.Errorf("%v: failed to build request: %w", http.StatusInternalServerError, err)
 	}
 
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("failed to call amoCRM: %w", err)
+		return nil, fmt.Errorf("%v: failed to call amoCRM: %w", http.StatusServiceUnavailable, err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		var dtoResp dto.TokenExchangeResponse
 		if err := json.NewDecoder(resp.Body).Decode(&dtoResp); err != nil {
-			return nil, fmt.Errorf("failed to parse success response: %w", err)
+			return nil, fmt.Errorf("%v failed to parse success response: %w", http.StatusInternalServerError, err)
 		}
 
 		account := &domain.Account{}
@@ -123,6 +123,6 @@ func (c *Client) GetAccessTokenRequest(ctx context.Context, integration *domain.
 			resp.StatusCode, err)
 	}
 
-	return nil, fmt.Errorf("amoCRM error %d: %s – %s",
-		resp.StatusCode, errResp.Title, errResp.Detail)
+	return nil, fmt.Errorf("amoCRM error %d: %s\n %s\n %s",
+		errResp.Status, errResp.Title, errResp.Detail, errResp.Hint)
 }

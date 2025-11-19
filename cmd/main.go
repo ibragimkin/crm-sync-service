@@ -26,7 +26,7 @@ func main() {
 
 	amocrmClient := amocrm.NewClient(&nethttp.Client{
 		Timeout: 10 * time.Second,
-	}, "testibrkindarov.amocrm.ru")
+	}, cfg.Subdomain)
 
 	authSvc := auth.NewService(accountRepo, integrationRepo, amocrmClient)
 	router := http.NewRouter(accountSvc, integrationSvc, authSvc)
