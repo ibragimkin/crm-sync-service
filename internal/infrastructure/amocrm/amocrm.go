@@ -36,19 +36,19 @@ func (c *Client) SendUpdateTokenRequest(ctx context.Context, account *domain.Acc
 	}
 	jsonBody, err := json.Marshal(body)
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal request: %w", err)
+		return nil, fmt.Errorf("%v: failed to marshal request: %w", http.StatusInternalServerError, err)
 	}
 
 	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(jsonBody))
 	if err != nil {
-		return nil, fmt.Errorf("failed to build request: %w", err)
+		return nil, fmt.Errorf("%v: failed to build request: %w", http.StatusInternalServerError, err)
 	}
 
 	req.Header.Set("Content-Type", "application/json")
 
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("failed to call amoCRM: %w", err)
+		return nil, fmt.Errorf("%v: failed to call amoCRM: %w", http.StatusGatewayTimeout, err)
 	}
 	defer resp.Body.Close()
 
@@ -56,7 +56,7 @@ func (c *Client) SendUpdateTokenRequest(ctx context.Context, account *domain.Acc
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		var dtoResp dto.TokenUpdateResponse
 		if err := json.NewDecoder(resp.Body).Decode(&dtoResp); err != nil {
-			return nil, fmt.Errorf("failed to parse success response: %w", err)
+			return nil, fmt.Errorf("%v: failed to parse success response: %w", http.StatusInternalServerError, err)
 		}
 		updatedAccount := &domain.Account{}
 		updatedAccount.ID = account.ID
@@ -101,7 +101,7 @@ func (c *Client) GetAccessTokenRequest(ctx context.Context, integration *domain.
 
 	resp, err := c.http.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("%v: failed to call amoCRM: %w", http.StatusServiceUnavailable, err)
+		return nil, fmt.Errorf("%v: failed to call amoCRM: %w", http.StatusGatewayTimeout, err)
 	}
 	defer resp.Body.Close()
 
