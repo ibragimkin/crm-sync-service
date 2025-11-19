@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
+	"time"
 )
 
 type (
@@ -98,4 +99,9 @@ func (s *Service) GetAccessToken(ctx context.Context, integrationId string) (*do
 		return nil, fmt.Errorf("error updating account: %w", err)
 	}
 	return account, nil
+}
+
+func (s *Service) CheckExpired(ctx context.Context, expires int64) bool {
+	now := time.Now().Unix()
+	return now >= expires
 }

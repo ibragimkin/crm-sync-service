@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/infrastructure/amocrm/dto"
+	"io"
 	"net/http"
 	"time"
 )
@@ -128,4 +129,60 @@ func (c *Client) GetAccessTokenRequest(ctx context.Context, integration *domain.
 
 	return nil, fmt.Errorf("amoCRM error %d: %s\n %s\n %s",
 		errResp.Status, errResp.Title, errResp.Detail, errResp.Hint)
+}
+
+func (c *Client) GetAllContactsRequest(ctx context.Context, token string) ([]domain.Contact, error) {
+	url := fmt.Sprintf("https://%s/api/v4/contacts", c.subdomain)
+	resp, err := c.sendRequestWithToken(ctx, url, "GET", token)
+	if err != nil {
+		return nil, fmt.Errorf("%v: failed to call amoCRM: %w", http.StatusInternalServerError, err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode == http.StatusUnauthorized {
+		return nil, fmt.Errorf("401: unauthorized: access token expired or invalid")
+	}
+
+	// успех
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		body, err := io.ReadAll(resp.Body)
+		if err != nil {
+			return nil, fmt.Errorf("%v: failed to read response: %w", http.StatusInternalServerError, err)
+		}
+		responseDto := dto.ContactsResponse{}
+		err = json.Unmarshal(body, &responseDto)
+		if err != nil {
+			return nil, fmt.Errorf("%v: failed to unmarshal response: %w", http.StatusInternalServerError, err)
+		}
+		contacts := mapAmoToDomainContact(&responseDto)
+		if len(contacts) == 0 {
+			return nil, fmt.Errorf("%v: no contacts found", http.StatusNotFound)
+		}
+		return contacts, nil
+	}
+
+	// ошибка
+	var errResp dto.ErrorResponse
+	if err := json.NewDecoder(resp.Body).Decode(&errResp); err != nil {
+		return nil, fmt.Errorf("amoCRM returned HTTP %d: failed to parse error body: %w",
+			resp.StatusCode, err)
+	}
+
+	return nil, fmt.Errorf("amoCRM error %d: %s\n %s\n %s",
+		errResp.Status, errResp.Title, errResp.Detail, errResp.Hint)
+}
+
+func (c *Client) sendRequestWithToken(ctx context.Context, url string, method string, token string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, method, url, nil)
+	if err != nil {
+		return nil, fmt.Errorf("%v: failed to create request: %w", http.StatusInternalServerError, err)
+	}
+
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Accept", "application/json")
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("%v: failed to execute request: %w", http.StatusInternalServerError, err)
+	}
+	return resp, err
 }

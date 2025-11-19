@@ -351,6 +351,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /accounts/{id}/contacts:
+    get:
+      summary: Получить контакты по ID аккаунта
+      operationId: getContacts
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID аккаунта
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Список контактов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Contact'
 
 components:
   schemas:
@@ -400,7 +420,18 @@ components:
         - secret_key
         - redirect_url
         - auth_code
-
+    Contact:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Имя контакта
+        email:
+          type: string
+          description: Email контакта
+      required:
+        - name
+        - email
     Error:
       type: object
       properties:

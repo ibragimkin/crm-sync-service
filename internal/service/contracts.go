@@ -35,12 +35,13 @@ type (
 	}
 
 	Contact interface {
-		GetAllContacts(ctx context.Context) ([]domain.Contact, error)
+		GetAllContacts(ctx context.Context, accountId string) ([]domain.Contact, error)
 	}
 
 	Auth interface {
 		UpdateToken(ctx context.Context, accountId string) (*domain.Account, error)
 		GetAccessToken(ctx context.Context, integrationId string) (*domain.Account, error)
+		CheckExpired(ctx context.Context, expires int64) bool
 	}
 )
 

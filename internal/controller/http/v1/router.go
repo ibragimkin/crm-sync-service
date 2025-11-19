@@ -5,11 +5,12 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-func NewRoutes(r chi.Router, accountService service.Account, integrationService service.Integration, authService service.Auth) {
+func NewRoutes(r chi.Router, accountService service.Account, integrationService service.Integration, authService service.Auth, contactService service.Contact) {
 	h := V1{
 		accountService:     accountService,
 		integrationService: integrationService,
 		authService:        authService,
+		contactService:     contactService,
 	}
 	r.Route("/accounts", func(r chi.Router) {
 		r.Post("/", h.CreateAccount)
@@ -18,6 +19,7 @@ func NewRoutes(r chi.Router, accountService service.Account, integrationService 
 		r.Put("/{id}", h.UpdateAccount)
 		r.Delete("/{id}", h.DeleteAccount)
 		r.Put("/{id}/token", h.UpdateToken)
+		r.Get("/{id}/contacts", h.GetAllContacts)
 	})
 	r.Route("/integrations", func(r chi.Router) {
 		r.Post("/", h.CreateIntegration)
