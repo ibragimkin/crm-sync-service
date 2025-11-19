@@ -4,12 +4,14 @@ import (
 	""
 	"fmt"
 	"os"
+	"strconv"
 )
 
 // Config содержит все конфигурационные параметры приложения
 type Config struct {
-	HttpPort  string // Порт для HTTP сервера
-	Subdomain string // Адрес профиля amocrm
+	HttpPort      string // Порт для HTTP сервера. По умолчанию - 8080
+	Subdomain     string // Адрес профиля amocrm. Обязателен.
+	AmoCRMTimeout int    // Таймаут для запросов в amocrm (в секундах). По умолчанию - 10сек.
 }
 
 // mustGetEnv получает значение обязательной переменной окружения или возвращает ошибку если она пустая
@@ -33,8 +35,19 @@ func LoadConfig() (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
+
+	timeoutStr, err := mustGetEnv("AmoCRM_TIMEOUT")
+	if err != nil {
+		timeoutStr = "10"
+	}
+	timeout, err := strconv.Atoi(timeoutStr)
+	if err != nil {
+		timeout = 10
+	}
+
 	return &Config{
-		HttpPort:  httpPort,
-		Subdomain: subdomain,
+		HttpPort:      httpPort,
+		Subdomain:     subdomain,
+		AmoCRMTimeout: timeout,
 	}, nil
 }

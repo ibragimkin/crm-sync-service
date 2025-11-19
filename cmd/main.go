@@ -10,7 +10,6 @@ import (
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/integration"
 	"log"
 	nethttp "net/http"
-	"time"
 )
 
 func main() {
@@ -24,9 +23,7 @@ func main() {
 	accountSvc := account.NewService(accountRepo, integrationRepo)
 	integrationSvc := integration.NewService(integrationRepo, accountRepo)
 
-	amocrmClient := amocrm.NewClient(&nethttp.Client{
-		Timeout: 10 * time.Second,
-	}, cfg.Subdomain)
+	amocrmClient := amocrm.NewClient(cfg.AmoCRMTimeout, cfg.Subdomain)
 
 	authSvc := auth.NewService(accountRepo, integrationRepo, amocrmClient)
 	router := http.NewRouter(accountSvc, integrationSvc, authSvc)

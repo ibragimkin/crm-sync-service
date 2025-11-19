@@ -8,6 +8,7 @@ import (
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/infrastructure/amocrm/dto"
 	"net/http"
+	"time"
 )
 
 type Client struct {
@@ -15,9 +16,11 @@ type Client struct {
 	subdomain string
 }
 
-func NewClient(http *http.Client, subdomain string) *Client {
+func NewClient(timeoutSeconds int, subdomain string) *Client {
 	return &Client{
-		http:      http,
+		http: &http.Client{
+			Timeout: time.Duration(timeoutSeconds) * time.Second,
+		},
 		subdomain: subdomain,
 	}
 }
