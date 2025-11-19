@@ -9,7 +9,7 @@ import (
 	"net/http"
 )
 
-func NewRouter(accountSvc service.Account, integrationSvc service.Integration) http.Handler {
+func NewRouter(accountSvc service.Account, integrationSvc service.Integration, authSvc service.Auth) http.Handler {
 	r := chi.NewRouter()
 
 	r.Use(middleware.RequestID)
@@ -23,7 +23,7 @@ func NewRouter(accountSvc service.Account, integrationSvc service.Integration) h
 		_, _ = w.Write([]byte("OK"))
 	})
 
-	v1.NewRoutes(r, accountSvc, integrationSvc)
+	v1.NewRoutes(r, accountSvc, integrationSvc, authSvc)
 
 	return r
 }

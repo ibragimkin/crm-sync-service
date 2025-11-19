@@ -1,0 +1,128 @@
+package amocrm
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/infrastructure/amocrm/dto"
+	"net/http"
+)
+
+type Client struct {
+	http      *http.Client
+	subdomain string
+}
+
+func NewClient(http *http.Client, subdomain string) *Client {
+	return &Client{
+		http:      http,
+		subdomain: subdomain,
+	}
+}
+
+func (c *Client) SendUpdateTokenRequest(ctx context.Context, account *domain.Account, integration *domain.Integration) (*domain.Account, error) {
+	url := fmt.Sprintf("https://%s/oauth2/access_token", c.subdomain)
+	body := dto.TokenUpdateRequest{
+		ClientID:     integration.ID,
+		ClientSecret: integration.SecretKey,
+		GrantType:    "refresh_token",
+		RefreshToken: account.RefreshToken,
+		RedirectURI:  integration.RedirectURL,
+	}
+	jsonBody, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal request: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(jsonBody))
+	if err != nil {
+		return nil, fmt.Errorf("failed to build request: %w", err)
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to call amoCRM: %w", err)
+	}
+	defer resp.Body.Close()
+
+	// Успешный ответ
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		var dtoResp dto.TokenUpdateResponse
+		if err := json.NewDecoder(resp.Body).Decode(&dtoResp); err != nil {
+			return nil, fmt.Errorf("failed to parse success response: %w", err)
+		}
+		updatedAccount := &domain.Account{}
+		updatedAccount.ID = account.ID
+		updatedAccount.AccessToken = dtoResp.AccessToken
+		updatedAccount.RefreshToken = dtoResp.RefreshToken
+		updatedAccount.Expires = dtoResp.ServerTime + dtoResp.ExpiresIn
+
+		return updatedAccount, nil
+	}
+
+	// Ошбика
+	var errResp dto.ErrorResponse
+	if err := json.NewDecoder(resp.Body).Decode(&errResp); err != nil {
+		return nil, fmt.Errorf("amoCRM returned HTTP %d: failed to parse error body: %w",
+			resp.StatusCode, err)
+	}
+
+	return nil, fmt.Errorf("amoCRM error %d: %s – %s",
+		resp.StatusCode, errResp.Title, errResp.Detail)
+}
+
+func (c *Client) GetAccessTokenRequest(ctx context.Context, integration *domain.Integration) (*domain.Account, error) {
+	url := fmt.Sprintf("https://%s/oauth2/access_token", c.subdomain)
+	body := dto.TokenExchangeRequest{
+		ClientID:     integration.ID,
+		ClientSecret: integration.SecretKey,
+		GrantType:    "authorization_code",
+		Code:         integration.AuthCode,
+		RedirectURI:  integration.RedirectURL,
+	}
+	jsonBody, err := json.Marshal(body)
+	if err != nil {
+		return nil, fmt.Errorf("failed to marshal request: %w", err)
+	}
+
+	req, err := http.NewRequestWithContext(ctx, "POST", url, bytes.NewBuffer(jsonBody))
+	if err != nil {
+		return nil, fmt.Errorf("failed to build request: %w", err)
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, fmt.Errorf("failed to call amoCRM: %w", err)
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+		var dtoResp dto.TokenExchangeResponse
+		if err := json.NewDecoder(resp.Body).Decode(&dtoResp); err != nil {
+			return nil, fmt.Errorf("failed to parse success response: %w", err)
+		}
+
+		account := &domain.Account{}
+		account.ID = integration.AccountID
+		account.AccessToken = dtoResp.AccessToken
+		account.RefreshToken = dtoResp.RefreshToken
+		account.Expires = dtoResp.ServerTime + dtoResp.ExpiresIn
+
+		return account, nil
+	}
+
+	var errResp dto.ErrorResponse
+	if err := json.NewDecoder(resp.Body).Decode(&errResp); err != nil {
+		return nil, fmt.Errorf("amoCRM returned HTTP %d: failed to parse error body: %w",
+			resp.StatusCode, err)
+	}
+
+	return nil, fmt.Errorf("amoCRM error %d: %s – %s",
+		resp.StatusCode, errResp.Title, errResp.Detail)
+}

@@ -153,6 +153,26 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /accounts/{id}/token:
+    put:
+      summary: Обновить токен
+      operationId: refreshToken
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID аккаунта
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Аккаунт найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+
+
 
   /integrations:
     post:
@@ -280,6 +300,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+  /integrations/{id}/token:
+    post:
+      summary: Получить токен
+      operationId: exchangeToken
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID интеграции
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Токен получен
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
 
   /accounts/{accountId}/integrations:
     get:
@@ -350,9 +388,6 @@ components:
         secret_key:
           type: string
           description: Секретный ключ
-        client_id:
-          type: string
-          description: Идентификатор клиента
         redirect_url:
           type: string
           description: Адрес перенаправления
@@ -363,7 +398,6 @@ components:
         - id
         - account_id
         - secret_key
-        - client_id
         - redirect_url
         - auth_code
 

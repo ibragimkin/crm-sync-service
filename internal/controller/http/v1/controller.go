@@ -7,4 +7,5 @@ import (
 type V1 struct {
 	accountService     service.Account
 	integrationService service.Integration
+	authService        service.Auth
 }
