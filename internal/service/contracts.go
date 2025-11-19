@@ -34,13 +34,21 @@ type (
 		GetByAccountId(ctx context.Context, accountId string) ([]domain.Integration, error)
 	}
 
+	// Contact - интерфейс сервиса получения контактов.
 	Contact interface {
+		// GetAllContacts - возвращает список контактов для указанного аккаунта.
 		GetAllContacts(ctx context.Context, accountId string) ([]domain.Contact, error)
 	}
 
+	// Auth - интерфейс сервиса авторизации и работы с токенами.
 	Auth interface {
+		// UpdateToken - обновляет refresh_token и access_token для указанного аккаунта.
 		UpdateToken(ctx context.Context, accountId string) (*domain.Account, error)
+
+		// GetAccessToken - получает refresh_token и access_token по integrationId (authorization_code flow).
 		GetAccessToken(ctx context.Context, integrationId string) (*domain.Account, error)
+
+		// CheckExpired - проверяет, истёк ли срок действия токена.
 		CheckExpired(ctx context.Context, expires int64) bool
 	}
 )

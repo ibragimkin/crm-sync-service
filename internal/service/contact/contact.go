@@ -23,15 +23,19 @@ type (
 	}
 )
 
+// CRMClient - интерфейс клиента CRM, выполняющего запросы к amoCRM.
 type CRMClient interface {
 	GetAllContactsRequest(ctx context.Context, token string) ([]domain.Contact, error)
 }
+
+// Service - сервис работы с контактами.
 type Service struct {
 	accountRepo AccountRepository
 	authService service.Auth
 	crmClient   CRMClient
 }
 
+// NewService - создаёт сервис для получения контактов.
 func NewService(accountRepository AccountRepository, authService service.Auth, crmClient CRMClient) *Service {
 	return &Service{
 		accountRepo: accountRepository,
@@ -40,11 +44,13 @@ func NewService(accountRepository AccountRepository, authService service.Auth, c
 	}
 }
 
+// GetAllContacts - возвращает все контакты для указанного аккаунта, обновляя токен при необходимости.
 func (s *Service) GetAllContacts(ctx context.Context, accountId string) ([]domain.Contact, error) {
 	account, err := s.accountRepo.Get(ctx, accountId)
 	if err != nil {
 		return nil, fmt.Errorf("error getting account: %w", err)
 	}
+
 	expired := s.authService.CheckExpired(ctx, account.Expires)
 	if expired {
 		account, err = s.authService.UpdateToken(ctx, accountId)
@@ -52,9 +58,11 @@ func (s *Service) GetAllContacts(ctx context.Context, accountId string) ([]domai
 			return nil, err
 		}
 	}
+
 	contacts, err := s.crmClient.GetAllContactsRequest(ctx, account.AccessToken)
 	if err != nil {
 		return nil, err
 	}
+
 	return contacts, nil
 }

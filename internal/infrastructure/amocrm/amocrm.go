@@ -12,11 +12,13 @@ import (
 	"time"
 )
 
+// Client - Клиент для работы с API amoCRM
 type Client struct {
 	http      *http.Client
 	subdomain string
 }
 
+// NewClient - Создаёт нового HTTP-клиента amoCRM
 func NewClient(timeoutSeconds int, subdomain string) *Client {
 	return &Client{
 		http: &http.Client{
@@ -26,6 +28,7 @@ func NewClient(timeoutSeconds int, subdomain string) *Client {
 	}
 }
 
+// SendUpdateTokenRequest - Отправляет запрос на обновление токена по refresh_token
 func (c *Client) SendUpdateTokenRequest(ctx context.Context, account *domain.Account, integration *domain.Integration) (*domain.Account, error) {
 	url := fmt.Sprintf("https://%s/oauth2/access_token", c.subdomain)
 	body := dto.TokenUpdateRequest{
@@ -68,7 +71,7 @@ func (c *Client) SendUpdateTokenRequest(ctx context.Context, account *domain.Acc
 		return updatedAccount, nil
 	}
 
-	// Ошбика
+	// Ошибка
 	var errResp dto.ErrorResponse
 	if err := json.NewDecoder(resp.Body).Decode(&errResp); err != nil {
 		return nil, fmt.Errorf("amoCRM returned HTTP %d: failed to parse error body: %w",
@@ -79,6 +82,7 @@ func (c *Client) SendUpdateTokenRequest(ctx context.Context, account *domain.Acc
 		errResp.Status, errResp.Title, errResp.Detail, errResp.Hint)
 }
 
+// GetAccessTokenRequest - Получает новый access_token по authorization_code
 func (c *Client) GetAccessTokenRequest(ctx context.Context, integration *domain.Integration) (*domain.Account, error) {
 	url := fmt.Sprintf("https://%s/oauth2/access_token", c.subdomain)
 	body := dto.TokenExchangeRequest{
@@ -131,6 +135,7 @@ func (c *Client) GetAccessTokenRequest(ctx context.Context, integration *domain.
 		errResp.Status, errResp.Title, errResp.Detail, errResp.Hint)
 }
 
+// GetAllContactsRequest - Получает список контактов из amoCRM
 func (c *Client) GetAllContactsRequest(ctx context.Context, token string) ([]domain.Contact, error) {
 	url := fmt.Sprintf("https://%s/api/v4/contacts", c.subdomain)
 	resp, err := c.sendRequestWithToken(ctx, url, "GET", token)
@@ -143,7 +148,7 @@ func (c *Client) GetAllContactsRequest(ctx context.Context, token string) ([]dom
 		return nil, fmt.Errorf("401: unauthorized: access token expired or invalid")
 	}
 
-	// успех
+	// успешный ответ
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
 		body, err := io.ReadAll(resp.Body)
 		if err != nil {
@@ -172,6 +177,7 @@ func (c *Client) GetAllContactsRequest(ctx context.Context, token string) ([]dom
 		errResp.Status, errResp.Title, errResp.Detail, errResp.Hint)
 }
 
+// Отправляет HTTP-запрос с токеном авторизации на указанный url с указанным методом.
 func (c *Client) sendRequestWithToken(ctx context.Context, url string, method string, token string) (*http.Response, error) {
 	req, err := http.NewRequestWithContext(ctx, method, url, nil)
 	if err != nil {
