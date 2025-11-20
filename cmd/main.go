@@ -7,6 +7,7 @@ import (
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/infrastructure/db"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/account"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/auth"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/contact"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/integration"
 	"log"
 	nethttp "net/http"
@@ -26,7 +27,8 @@ func main() {
 	amocrmClient := amocrm.NewClient(cfg.AmoCRMTimeout, cfg.Subdomain)
 
 	authSvc := auth.NewService(accountRepo, integrationRepo, amocrmClient)
-	router := http.NewRouter(accountSvc, integrationSvc, authSvc)
+	contactSvc := contact.NewService(accountRepo, authSvc, amocrmClient)
+	router := http.NewRouter(accountSvc, integrationSvc, authSvc, contactSvc)
 
 	log.Println("HTTP server running on :" + cfg.HttpPort)
 

@@ -11,8 +11,6 @@ services:
       SUBDOMAIN: "testibrkindarov.amocrm.ru"
     networks:
       - app-network
-volumes:
-  postgres_data:
 networks:
   app-network:
     driver: bridge
