@@ -1,10 +1,11 @@
-package db
+package in_memory_db
 
 import (
 	"context"
 	"fmt"
-	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 	"sync"
+
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 )
 
 type IntegrationDb struct {

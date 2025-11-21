@@ -3,6 +3,7 @@ package account
 import (
 	"context"
 	"fmt"
+
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 	"github.com/hashicorp/go-multierror"
 )
@@ -63,7 +64,7 @@ func (s *Service) CreateAccount(ctx context.Context, account *domain.Account) er
 func (s *Service) DeleteAccount(ctx context.Context, account *domain.Account) error {
 	integrations, err := s.integrationRepo.GetByAccountId(ctx, account.ID)
 	if err == nil && len(integrations) > 0 {
-		var errs *multierror.Error
+		errs := &multierror.Error{}
 		for _, integration := range integrations {
 			err := s.integrationRepo.Delete(ctx, integration.ID)
 			if err != nil {
