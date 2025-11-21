@@ -7,10 +7,50 @@ services:
     ports:
       - "8090:8090"
     environment:
-      HTTP_PORT: 8090
-      SUBDOMAIN: "testibrkindarov.amocrm.ru"
+      HTTP_PORT: ${HTTP_PORT}
+      SUBDOMAIN: ${SUBDOMAIN}
     networks:
+<<<<<<< 5d6f0c4c3d7b41e21a28abe031d5c4b771c82815
+      - fullstack
+  fullstack-mysql:
+    image: mysql:5.7
+    container_name: full_db_mysql
+    ports:
+      - "3306:3306"
+    environment:
+      - MYSQL_ROOT_HOST=${DB_HOST}
+      - MYSQL_USER=${DB_USER}
+      - MYSQL_PASSWORD=${DB_PASSWORD}
+      - MYSQL_DATABASE=${DB_NAME}
+      - MYSQL_ROOT_PASSWORD=${DB_PASSWORD}
+    volumes:
+      - database_mysql:/var/lib/mysql
+    networks:
+      - fullstack
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    container_name: phpmyadmin_container
+    depends_on:
+      - fullstack-mysql
+    environment:
+      - PMA_HOST=fullstack-mysql
+      - PMA_USER=${DB_USER}
+      - PMA_PORT=${DB_PORT}
+      - PMA_PASSWORD=${DB_PASSWORD}
+    ports:
+      - 9090:80
+    restart: always
+    networks:
+      - fullstack
+
+
+volumes:
+  api:
+  database_mysql:
+
+=======
       - app-network
+>>>>>>> a03f2add63a37fb5a30c2444025c553c8085515e
 networks:
-  app-network:
+  fullstack:
     driver: bridge
