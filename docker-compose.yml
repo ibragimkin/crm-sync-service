@@ -10,6 +10,7 @@ services:
       HTTP_PORT: ${HTTP_PORT}
       SUBDOMAIN: ${SUBDOMAIN}
     networks:
+<<<<<<< 5d6f0c4c3d7b41e21a28abe031d5c4b771c82815
       - fullstack
   fullstack-mysql:
     image: mysql:5.7
@@ -47,6 +48,9 @@ volumes:
   api:
   database_mysql:
 
+=======
+      - app-network
+>>>>>>> a03f2add63a37fb5a30c2444025c553c8085515e
 networks:
   fullstack:
     driver: bridge
