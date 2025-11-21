@@ -2,72 +2,59 @@ package db
 
 import (
 	"context"
-	"fmt"
+	"errors"
+
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
-	"sync"
+	"gorm.io/gorm"
 )
 
+// AccountDb - реализация репозитория аккаунтов с использованием GORM.
 type AccountDb struct {
-	mu   sync.RWMutex
-	data map[string]*domain.Account
+	DB *gorm.DB
 }
 
-func NewAccountRepository() *AccountDb {
-	return &AccountDb{
-		data: make(map[string]*domain.Account),
-	}
+// NewAccountRepository - конструктор для репозитория аккаунтов.
+func NewAccountRepository(db *gorm.DB) *AccountDb {
+	return &AccountDb{DB: db}
 }
 
+// Create - сохраняет новый аккаунт.
 func (r *AccountDb) Create(ctx context.Context, account *domain.Account) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if _, exist := r.data[account.ID]; exist {
-		return fmt.Errorf("account with id %v already exists", account.ID)
-	}
-	r.data[account.ID] = account
-	return nil
+	result := r.DB.Create(account)
+	return result.Error
 }
 
+// Update - обновляет существующий аккаунт.
 func (r *AccountDb) Update(ctx context.Context, account *domain.Account) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if _, exist := r.data[account.ID]; !exist {
-		return fmt.Errorf("account with id %v does not exist", account.ID)
-	}
-	r.data[account.ID] = account
-	return nil
+	result := r.DB.Save(account)
+	return result.Error
 }
 
+// Delete - удаляет аккаунт по ID.
 func (r *AccountDb) Delete(ctx context.Context, id string) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if _, exist := r.data[id]; !exist {
-		return fmt.Errorf("account with id %v does not exist", id)
+	result := r.DB.Delete(&domain.Account{}, "id = ?", id)
+	if result.RowsAffected == 0 {
+		return errors.New("account not found")
 	}
-	delete(r.data, id)
-	return nil
+	return result.Error
 }
 
+// Get - возвращает аккаунт по ID.
 func (r *AccountDb) Get(ctx context.Context, id string) (*domain.Account, error) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	if account, exist := r.data[id]; exist {
-		return account, nil
-	} else {
-		return nil, fmt.Errorf("account with id %v does not exist", id)
+	var account domain.Account
+	result := r.DB.First(&account, "id = ?", id)
+	if result.Error != nil {
+		return nil, result.Error
 	}
+	return &account, nil
 }
 
+// GetAll - возвращает список всех аккаунтов.
 func (r *AccountDb) GetAll(ctx context.Context) ([]domain.Account, error) {
-	result := make([]domain.Account, 0, len(r.data))
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	for _, account := range r.data {
-		result = append(result, *account)
+	var accounts []domain.Account
+	result := r.DB.Find(&accounts)
+	if result.Error != nil {
+		return nil, result.Error
 	}
-	if len(result) == 0 {
-		return nil, fmt.Errorf("no accounts found")
-	}
-	return result, nil
-
+	return accounts, nil
 }

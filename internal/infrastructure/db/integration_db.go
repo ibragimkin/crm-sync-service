@@ -2,74 +2,59 @@ package db
 
 import (
 	"context"
-	"fmt"
+	"errors"
+
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
-	"sync"
+	"gorm.io/gorm"
 )
 
+// IntegrationDb - реализация репозитория интеграций с использованием GORM.
 type IntegrationDb struct {
-	mu   sync.RWMutex
-	data map[string]*domain.Integration
+	DB *gorm.DB
 }
 
-func NewIntegrationRepository() *IntegrationDb {
-	return &IntegrationDb{
-		data: make(map[string]*domain.Integration),
-	}
+// NewIntegrationRepository - конструктор для репозитория интеграций.
+func NewIntegrationRepository(db *gorm.DB) *IntegrationDb {
+	return &IntegrationDb{DB: db}
 }
 
+// Create - сохраняет новую интеграцию.
 func (r *IntegrationDb) Create(ctx context.Context, integration *domain.Integration) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if _, exist := r.data[integration.ID]; exist {
-		return fmt.Errorf("integration with id %v already exists", integration.ID)
-	}
-	r.data[integration.ID] = integration
-	return nil
+	result := r.DB.Create(integration)
+	return result.Error
 }
 
+// Update - обновляет существующую интеграцию.
 func (r *IntegrationDb) Update(ctx context.Context, integration *domain.Integration) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if _, exist := r.data[integration.ID]; !exist {
-		return fmt.Errorf("integration with id %v does not exist", integration.ID)
-	}
-	r.data[integration.ID] = integration
-	return nil
+	result := r.DB.Save(integration)
+	return result.Error
 }
 
+// Delete - удаляет интеграцию по ID.
 func (r *IntegrationDb) Delete(ctx context.Context, id string) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	if _, exist := r.data[id]; !exist {
-		return fmt.Errorf("integration with id %v does not exist", id)
+	result := r.DB.Delete(&domain.Integration{}, "id = ?", id)
+	if result.RowsAffected == 0 {
+		return errors.New("integration not found")
 	}
-	delete(r.data, id)
-	return nil
+	return result.Error
 }
 
+// Get - возвращает интеграцию по ID.
 func (r *IntegrationDb) Get(ctx context.Context, id string) (*domain.Integration, error) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	if integration, exist := r.data[id]; exist {
-		return integration, nil
-	} else {
-		return nil, fmt.Errorf("integration with id %v does not exist", id)
+	var integration domain.Integration
+	result := r.DB.First(&integration, "id = ?", id)
+	if result.Error != nil {
+		return nil, result.Error
 	}
+	return &integration, nil
 }
 
-// TODO: В случае высокой нагрузки на сервис оптимизирую под время выполнения O(1). (сейчас проходим по всей мапе и проверяем каждое значение)
+// GetByAccountId - возвращает интеграции, связанные с аккаунтом.
 func (r *IntegrationDb) GetByAccountId(ctx context.Context, accountId string) ([]domain.Integration, error) {
-	r.mu.RLock()
-	defer r.mu.RUnlock()
-	result := make([]domain.Integration, 0)
-	for _, integration := range r.data {
-		if integration.AccountID == accountId {
-			result = append(result, *integration)
-		}
+	var integrations []domain.Integration
+	result := r.DB.Where("account_id = ?", accountId).Find(&integrations)
+	if result.Error != nil {
+		return nil, result.Error
 	}
-	if len(result) == 0 {
-		return nil, fmt.Errorf("no integrations for account %v", accountId)
-	}
-	return result, nil
+	return integrations, nil
 }
