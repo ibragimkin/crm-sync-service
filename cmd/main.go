@@ -7,7 +7,7 @@ import (
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/config"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/controller/http"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/infrastructure/amocrm"
-	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/infrastructure/db"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/infrastructure/db/mysqldb"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/account"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/auth"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/contact"
@@ -23,15 +23,15 @@ func main() {
 	}
 	dsn := cfg.DatabaseURL
 	database, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
-	err = db.Migrate(database)
+	err = mysqldb.Migrate(database)
 	if err != nil {
 		log.Fatalf("Error running migrations: %s", err)
 	} else {
 		log.Println("Database migration succeeded")
 	}
 
-	accountRepo := db.NewAccountRepository(database)
-	integrationRepo := db.NewIntegrationRepository(database)
+	accountRepo := mysqldb.NewAccountRepository(database)
+	integrationRepo := mysqldb.NewIntegrationRepository(database)
 
 	accountSvc := account.NewService(accountRepo, integrationRepo)
 	integrationSvc := integration.NewService(integrationRepo, accountRepo)

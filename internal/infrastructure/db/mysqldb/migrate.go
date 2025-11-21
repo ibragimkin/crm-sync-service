@@ -1,4 +1,4 @@
-package db
+package mysqldb
 
 import (
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
