@@ -413,27 +413,14 @@ paths:
           required: true
           schema:
             type: string
-          description: User ID or integration ID used to generate the auth URL.
+          description: IntegrationID.
       responses:
         "200":
           description: Authentication URL returned successfully.
-          content:
-            text/plain:
-              schema:
-                type: string
-                example: "https://example.com/oauth/authorize?client_id=123"
         "400":
           description: Missing or invalid ID.
-          content:
-            text/plain:
-              schema:
-                type: string
         "404":
           description: Auth URL could not be generated.
-          content:
-            text/plain:
-              schema:
-                type: string
 
   /integrations/callback:
     get:
@@ -499,7 +486,7 @@ paths:
           required: true
           schema:
             type: string
-          description: User ID or integration ID used to generate the auth URL.
+          description: Account ID.
       responses:
         "200":
           description: OK

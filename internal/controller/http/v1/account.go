@@ -3,7 +3,6 @@ package v1
 import (
 	_ "context"
 	"encoding/json"
-	"io"
 	"io/ioutil"
 	"log"
 	"net/http"
@@ -137,7 +136,6 @@ func (h *V1) AddUnisenderKey(w http.ResponseWriter, r *http.Request) {
 		log.Printf("failed to parse form data: %w", err)
 	}
 
-	// Извлекаем данные из параметров запроса
 	addUnisenderKeyDTO.UnisenderKey = params.Get("unisender_key")
 	addUnisenderKeyDTO.AccountID = params.Get("account_id")
 
@@ -154,27 +152,4 @@ func (h *V1) AddUnisenderKey(w http.ResponseWriter, r *http.Request) {
 type AddUnisenderKeyDTO struct {
 	UnisenderKey string `json:"unisender_key"`
 	AccountID    string `json:"account_id"`
-}
-
-func responseInJson(resp *http.Request) {
-	// Чтение всего ответа в строку
-	bodyBytes, err := io.ReadAll(resp.Body)
-	if err != nil {
-		log.Println(err.Error())
-		return
-	}
-
-	// Преобразуем ответ в строку для красивого вывода
-	responseText := string(bodyBytes)
-
-	// Попытаться разобрать как JSON для красивого вывода
-	var jsonObj interface{}
-	if err := json.Unmarshal(bodyBytes, &jsonObj); err == nil {
-		// Если это JSON, красиво форматируем его
-		prettyJSON, _ := json.MarshalIndent(jsonObj, "", "  ")
-		log.Println(string(prettyJSON))
-	} else {
-		// Если это не JSON, просто выводим как есть
-		log.Println(responseText)
-	}
 }
