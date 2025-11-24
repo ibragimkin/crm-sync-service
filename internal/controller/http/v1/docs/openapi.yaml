@@ -7,10 +7,16 @@ info:
 #servers:
 #  - url: http://localhost:8090
 #    description: myserver
-
+tags:
+  - name: Accounts-CRUD
+  - name: Integrations-CRUD
+  - name: Contacts
+  - name: Auth
 paths:
   /accounts:
     post:
+      tags:
+      - Accounts-CRUD
       summary: Создать аккаунт
       operationId: createAccount
       requestBody:
@@ -39,6 +45,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
     get:
+      tags:
+        - Accounts-CRUD
       summary: Получить список аккаунтов
       operationId: getAllAccounts
       responses:
@@ -59,6 +67,8 @@ paths:
 
   /accounts/{id}:
     get:
+      tags:
+        - Accounts-CRUD
       summary: Получить аккаунт по ID
       operationId: getAccountById
       parameters:
@@ -88,6 +98,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
     put:
+      tags:
+        - Accounts-CRUD
       summary: Обновить аккаунт
       operationId: updateAccount
       parameters:
@@ -129,6 +141,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
     delete:
+      tags:
+        - Accounts-CRUD
       summary: Удалить аккаунт
       operationId: deleteAccount
       parameters:
@@ -155,6 +169,8 @@ paths:
                 $ref: '#/components/schemas/Error'
   /accounts/{id}/token:
     put:
+      tags:
+        - Auth
       summary: Обновить токен
       operationId: refreshToken
       parameters:
@@ -176,6 +192,8 @@ paths:
 
   /integrations:
     post:
+      tags:
+        - Integrations-CRUD
       summary: Создать интеграцию
       operationId: createIntegration
       requestBody:
@@ -206,6 +224,8 @@ paths:
 
   /integrations/{id}:
     get:
+      tags:
+        - Integrations-CRUD
       summary: Получить интеграцию по ID
       operationId: getIntegrationById
       parameters:
@@ -235,6 +255,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
     put:
+      tags:
+        - Integrations-CRUD
       summary: Обновить интеграцию
       operationId: updateIntegration
       parameters:
@@ -276,6 +298,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/Error'
     delete:
+      tags:
+        - Integrations-CRUD
       summary: Удалить интеграцию
       operationId: deleteIntegration
       parameters:
@@ -302,6 +326,8 @@ paths:
                 $ref: '#/components/schemas/Error'
   /integrations/{id}/token:
     post:
+      tags:
+        - Auth
       summary: Получить токен
       operationId: exchangeToken
       parameters:
@@ -321,6 +347,8 @@ paths:
 
   /accounts/{accountId}/integrations:
     get:
+      tags:
+        - Integrations-CRUD
       summary: Получить интеграции по ID аккаунта
       operationId: getIntegrationsByAccountId
       parameters:
@@ -353,6 +381,8 @@ paths:
                 $ref: '#/components/schemas/Error'
   /accounts/{id}/contacts:
     get:
+      tags:
+        - Contacts
       summary: Получить контакты по ID аккаунта
       operationId: getContacts
       parameters:
@@ -371,7 +401,110 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Contact'
+  /integrations/{id}/auth:
+    get:
+      tags:
+        - Auth
+      summary: Get authentication URL
+      description: Returns a generated authentication URL as plain text.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: User ID or integration ID used to generate the auth URL.
+      responses:
+        "200":
+          description: Authentication URL returned successfully.
+          content:
+            text/plain:
+              schema:
+                type: string
+                example: "https://example.com/oauth/authorize?client_id=123"
+        "400":
+          description: Missing or invalid ID.
+          content:
+            text/plain:
+              schema:
+                type: string
+        "404":
+          description: Auth URL could not be generated.
+          content:
+            text/plain:
+              schema:
+                type: string
 
+  /integrations/callback:
+    get:
+      tags:
+        - Auth
+      summary: Process OAuth callback
+      description: Handles OAuth callback with query parameters.
+      parameters:
+        - in: query
+          name: code
+          required: true
+          schema:
+            type: string
+          description: OAuth authorization code.
+        - in: query
+          name: state
+          required: true
+          schema:
+            type: string
+          description: OAuth state value for CSRF protection.
+        - in: query
+          name: refer
+          required: false
+          schema:
+            type: string
+          description: Optional referer parameter.
+        - in: query
+          name: platform
+          required: false
+          schema:
+            type: string
+          description: Platform identifier.
+        - in: query
+          name: client_id
+          required: false
+          schema:
+            type: string
+          description: Client identifier.
+      responses:
+        "200":
+          description: Callback processed successfully.
+        "400":
+          description: Missing required parameters.
+          content:
+            text/plain:
+              schema:
+                type: string
+        "500":
+          description: Internal server error.
+          content:
+            text/plain:
+              schema:
+                type: string
+  /accounts/{id}/contacts/unisender:
+    get:
+      tags:
+        - Contacts
+      summary: Send contacts to unisender
+      description: .
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+          description: User ID or integration ID used to generate the auth URL.
+      responses:
+        "200":
+          description: OK
+        "400":
+          description: NOT OK
 components:
   schemas:
     Account:
@@ -380,6 +513,9 @@ components:
         id:
           type: string
           description: ID аккаунта
+        subdomain:
+          type: string
+          description: Субдомен аккаунта.
         access_token:
           type: string
           description: Токен доступа
@@ -390,12 +526,12 @@ components:
           type: integer
           format: int64
           description: Дата просрочки (unix timestamp)
+        unisender_key:
+          type: string
+          description: Ключ Unisender API.
       required:
         - id
-        - access_token
-        - refresh_token
-        - expires
-
+        - subdomain
     Integration:
       type: object
       properties:
@@ -419,7 +555,6 @@ components:
         - account_id
         - secret_key
         - redirect_url
-        - auth_code
     Contact:
       type: object
       properties:

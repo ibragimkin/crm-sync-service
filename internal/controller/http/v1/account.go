@@ -3,8 +3,13 @@ package v1
 import (
 	_ "context"
 	"encoding/json"
-	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
+	"io"
+	"io/ioutil"
+	"log"
 	"net/http"
+	"net/url"
+
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -115,4 +120,61 @@ func (h *V1) DeleteAccount(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.WriteHeader(http.StatusNoContent)
+}
+
+func (h *V1) AddUnisenderKey(w http.ResponseWriter, r *http.Request) {
+	log.Printf("Got add unisender key request")
+	ctx := r.Context()
+	addUnisenderKeyDTO := AddUnisenderKeyDTO{}
+	bodyBytes, err := ioutil.ReadAll(r.Body)
+	if err != nil {
+		log.Printf("failed to read request body: %w", err)
+	}
+
+	// Парсинг данных в формате x-www-form-urlencoded
+	params, err := url.ParseQuery(string(bodyBytes))
+	if err != nil {
+		log.Printf("failed to parse form data: %w", err)
+	}
+
+	// Извлекаем данные из параметров запроса
+	addUnisenderKeyDTO.UnisenderKey = params.Get("unisender_key")
+	addUnisenderKeyDTO.AccountID = params.Get("account_id")
+
+	err = h.accountService.AddUnisenderKey(ctx, addUnisenderKeyDTO.AccountID, addUnisenderKeyDTO.UnisenderKey)
+	if err != nil {
+		log.Printf(err.Error())
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	log.Printf("Added unisender key")
+	w.WriteHeader(http.StatusOK)
+}
+
+type AddUnisenderKeyDTO struct {
+	UnisenderKey string `json:"unisender_key"`
+	AccountID    string `json:"account_id"`
+}
+
+func responseInJson(resp *http.Request) {
+	// Чтение всего ответа в строку
+	bodyBytes, err := io.ReadAll(resp.Body)
+	if err != nil {
+		log.Println(err.Error())
+		return
+	}
+
+	// Преобразуем ответ в строку для красивого вывода
+	responseText := string(bodyBytes)
+
+	// Попытаться разобрать как JSON для красивого вывода
+	var jsonObj interface{}
+	if err := json.Unmarshal(bodyBytes, &jsonObj); err == nil {
+		// Если это JSON, красиво форматируем его
+		prettyJSON, _ := json.MarshalIndent(jsonObj, "", "  ")
+		log.Println(string(prettyJSON))
+	} else {
+		// Если это не JSON, просто выводим как есть
+		log.Println(responseText)
+	}
 }

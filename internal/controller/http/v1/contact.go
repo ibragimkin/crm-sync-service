@@ -2,8 +2,9 @@ package v1
 
 import (
 	"encoding/json"
-	"github.com/go-chi/chi/v5"
 	"net/http"
+
+	"github.com/go-chi/chi/v5"
 )
 
 func (h *V1) GetAllContacts(w http.ResponseWriter, r *http.Request) {

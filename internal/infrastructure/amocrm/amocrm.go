@@ -7,19 +7,24 @@ import (
 	"time"
 )
 
+const (
+	amoDomain = "amocrm.ru"
+)
+
 // Client - Клиент для работы с API amoCRM
 type Client struct {
 	http      *http.Client
 	subdomain string
+	stateMap  map[string]string // key - state, value - integrationId. Будем проверять, что стэйт принадлежит нужной интеграции.
 }
 
 // NewClient - Создаёт нового HTTP-клиента amoCRM
-func NewClient(timeoutSeconds int, subdomain string) *Client {
+func NewClient(timeoutSeconds int) *Client {
 	return &Client{
 		http: &http.Client{
 			Timeout: time.Duration(timeoutSeconds) * time.Second,
 		},
-		subdomain: subdomain,
+		stateMap: make(map[string]string),
 	}
 }
 

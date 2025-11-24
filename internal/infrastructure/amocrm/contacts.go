@@ -40,10 +40,14 @@ type FieldValue struct {
 	EnumCode string `json:"enum_code"`
 }
 
+const (
+	contactsApiPath = "api/v4/contacts"
+)
+
 // GetAllContactsRequest - Получает список контактов из amoCRM
-func (c *Client) GetAllContactsRequest(ctx context.Context, token string) ([]domain.Contact, error) {
-	url := fmt.Sprintf("https://%s/api/v4/contacts", c.subdomain)
-	resp, err := c.sendRequestWithToken(ctx, url, "GET", token)
+func (c *Client) GetAllContactsRequest(ctx context.Context, account *domain.Account) ([]domain.Contact, error) {
+	url := fmt.Sprintf("https://%s.%s/%s", account.Subdomain, amoDomain, contactsApiPath)
+	resp, err := c.sendRequestWithToken(ctx, url, "GET", account.AccessToken)
 	if err != nil {
 		return nil, fmt.Errorf("%v: failed to call amoCRM: %w", http.StatusInternalServerError, err)
 	}

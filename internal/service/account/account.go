@@ -109,3 +109,17 @@ func (s *Service) GetAllAccounts(ctx context.Context) ([]domain.Account, error) 
 	}
 	return accounts, nil
 }
+
+// AddUnisenderKey - добавляет UnisenderKey в аккаунт с указанным id
+func (s *Service) AddUnisenderKey(ctx context.Context, id string, unisenderKey string) error {
+	account, err := s.accountRepo.Get(ctx, id)
+	if err != nil {
+		return fmt.Errorf("error getting account: %w", err)
+	}
+	account.UnisenderKey = unisenderKey
+	err = s.accountRepo.Update(ctx, account)
+	if err != nil {
+		return fmt.Errorf("error updating account: %w", err)
+	}
+	return nil
+}

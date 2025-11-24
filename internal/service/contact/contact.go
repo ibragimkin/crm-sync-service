@@ -3,6 +3,7 @@ package contact
 import (
 	"context"
 	"fmt"
+
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service"
 )
@@ -23,9 +24,9 @@ type (
 	}
 )
 
-// CRMClient - интерфейс клиента CRM, выполняющего запросы к amoCRM.
+// CRMClient - интерфейс клиента CRM.
 type CRMClient interface {
-	GetAllContactsRequest(ctx context.Context, token string) ([]domain.Contact, error)
+	GetAllContactsRequest(ctx context.Context, account *domain.Account) ([]domain.Contact, error)
 }
 
 // Service - сервис работы с контактами.
@@ -59,7 +60,7 @@ func (s *Service) GetAllContacts(ctx context.Context, accountId string) ([]domai
 		}
 	}
 
-	contacts, err := s.crmClient.GetAllContactsRequest(ctx, account.AccessToken)
+	contacts, err := s.crmClient.GetAllContactsRequest(ctx, account)
 	if err != nil {
 		return nil, err
 	}

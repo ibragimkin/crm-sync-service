@@ -1,0 +1,89 @@
+package unisender
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"net/url"
+
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
+)
+
+const (
+	importContactsApiPath = "https://api.unisender.com/ru/api/importContacts"
+)
+
+func (u *Client) ImportContacts(ctx context.Context, apiKey string, listID string, contacts []domain.Contact) error {
+	if len(contacts) > 500 {
+		return fmt.Errorf("unisender can accept maximum 500 contacts, got %v", len(contacts))
+	}
+	valuesUrl := formUrlPathValues(apiKey, listID, contacts)
+	urlStr := fmt.Sprintf("%s?%s", importContactsApiPath, valuesUrl)
+	req, err := http.NewRequestWithContext(ctx, "POST", urlStr, nil)
+	if err != nil {
+		return fmt.Errorf("failed to create request: %w", err)
+	}
+
+	resp, err := u.http.Do(req)
+	if err != nil {
+		return fmt.Errorf("failed to send request: %w", err)
+	}
+	defer resp.Body.Close()
+
+	var response ImportContactsResponse
+	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
+		return fmt.Errorf("failed to parse response: %w", err)
+	}
+	jsonString, err := json.Marshal(response)
+	if err != nil {
+		return fmt.Errorf("failed to parse response: %w", err)
+	}
+	log.Println(string(jsonString))
+
+	if resp.StatusCode >= 400 {
+		return fmt.Errorf("%s: error from Unisender: %s", resp.StatusCode, response.Result.Log)
+	}
+	return nil
+}
+
+func formUrlPathValues(apiKey string, listID string, contacts []domain.Contact) string {
+	values := url.Values{}
+	values.Set("format", "json")
+	values.Set("api_key", apiKey)
+
+	// field_names
+	values.Set("field_names[0]", "email")
+	values.Set("field_names[1]", "Name")
+	values.Set("field_names[2]", "email_list_ids")
+
+	// data
+	for i, c := range contacts {
+		values.Set(fmt.Sprintf("data[%d][0]", i), c.Email)
+		values.Set(fmt.Sprintf("data[%d][1]", i), c.Name)
+		values.Set(fmt.Sprintf("data[%d][2]", i), listID)
+	}
+	return values.Encode()
+}
+
+// ImportContactsResponse представляет ответ от Unisender API при импорте контактов.
+type ImportContactsResponse struct {
+	Result struct {
+		Total     int `json:"total"`
+		Inserted  int `json:"inserted"`
+		Updated   int `json:"updated"`
+		Deleted   int `json:"deleted"`
+		NewEmails int `json:"new_emails"`
+		Invalid   int `json:"invalid"`
+		RoleBased int `json:"role_based"`
+		Log       []struct {
+			Index   string `json:"index"`
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		} `json:"log"`
+	} `json:"result"`
+	Warnings []struct {
+		Warning string `json:"warning"`
+	} `json:"warnings"`
+}

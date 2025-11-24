@@ -2,8 +2,12 @@ package v1
 
 import (
 	"encoding/json"
-	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
+	"fmt"
+	"log"
 	"net/http"
+	"strings"
+
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -119,4 +123,20 @@ func (h *V1) GetIntegrationByAccountID(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "encode error", http.StatusInternalServerError)
 		return
 	}
+}
+
+func (h *V1) IntegrationTurnedOffHook(w http.ResponseWriter, r *http.Request) {
+	builder := strings.Builder{}
+	builder.WriteString("Got turned off hook request")
+	keys := []string{"client_uuid", "account_id", "hook_reason"}
+	values, err := parseParameters(r, keys)
+	if err != nil {
+		log.Println(err)
+		return
+	}
+	for i, v := range values {
+		builder.WriteString(fmt.Sprintf("\n %s: %s", keys[i], v))
+	}
+	log.Println(builder.String())
+	w.WriteHeader(http.StatusOK)
 }

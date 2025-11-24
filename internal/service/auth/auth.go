@@ -3,8 +3,9 @@ package auth
 import (
 	"context"
 	"fmt"
-	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 	"time"
+
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 )
 
 type (
@@ -39,8 +40,10 @@ type (
 
 // OAuthClient - интерфейс клиента OAuth для работы с токенами amoCRM.
 type OAuthClient interface {
-	SendUpdateTokenRequest(ctx context.Context, account *domain.Account, integration *domain.Integration) (*domain.Account, error)
-	GetAccessTokenRequest(ctx context.Context, integration *domain.Integration) (*domain.Account, error)
+	SendUpdateTokenRequest(ctx context.Context, account *domain.Account, integration *domain.Integration) (*domain.TokenData, error)
+	GetAccessTokenRequest(ctx context.Context, integration *domain.Integration, account *domain.Account) (*domain.TokenData, error)
+	GenerateOAuthURL(ctx context.Context, integration *domain.Integration) string
+	CheckState(ctx context.Context, integrationId string, state string) error
 }
 
 // Service - сервис OAuth, который управляет обновлением и получением токенов.
@@ -78,17 +81,17 @@ func (s *Service) UpdateToken(ctx context.Context, accountId string) (*domain.Ac
 	}
 
 	integration := integrations[0]
-	updatedAccount, err := s.authClient.SendUpdateTokenRequest(ctx, account, &integration)
+	tokenData, err := s.authClient.SendUpdateTokenRequest(ctx, account, &integration)
 	if err != nil {
 		return nil, fmt.Errorf("error refreshing token: %w", err)
 	}
-
-	err = s.accountRepo.Update(ctx, updatedAccount)
+	account, err = updateAccountsTokens(account, tokenData)
+	err = s.accountRepo.Update(ctx, account)
 	if err != nil {
 		return nil, fmt.Errorf("error updating account: %w", err)
 	}
 
-	return updatedAccount, nil
+	return account, nil
 }
 
 // GetAccessToken - получает access_token и refresh_token по authorization_code.
@@ -97,12 +100,15 @@ func (s *Service) GetAccessToken(ctx context.Context, integrationId string) (*do
 	if err != nil {
 		return nil, fmt.Errorf("error getting integration: %w", err)
 	}
-
-	account, err := s.authClient.GetAccessTokenRequest(ctx, integration)
+	account, err := s.accountRepo.Get(ctx, integration.AccountID)
+	tokenData, err := s.authClient.GetAccessTokenRequest(ctx, integration, account)
 	if err != nil {
 		return nil, fmt.Errorf("error getting access token: %w", err)
 	}
-
+	account, err = updateAccountsTokens(account, tokenData)
+	if err != nil {
+		return nil, fmt.Errorf("error updating access token: %w", err)
+	}
 	err = s.accountRepo.Update(ctx, account)
 	if err != nil {
 		return nil, fmt.Errorf("error updating account: %w", err)
@@ -115,4 +121,46 @@ func (s *Service) GetAccessToken(ctx context.Context, integrationId string) (*do
 func (s *Service) CheckExpired(ctx context.Context, expires int64) bool {
 	now := time.Now().Unix()
 	return now >= expires
+}
+
+// ProcessCallback - обрабатывает результат входа.
+func (s *Service) ProcessCallback(ctx context.Context, authCode, state, integrationId string) error {
+	err := s.authClient.CheckState(ctx, integrationId, state)
+	if err != nil {
+		return fmt.Errorf("error checking state: %w", err)
+	}
+
+	integration, err := s.integrationRepo.Get(ctx, integrationId)
+	if err != nil {
+		return fmt.Errorf("error getting integration: %w", err)
+	}
+	integration.AuthCode = authCode
+	err = s.integrationRepo.Update(ctx, integration)
+	if err != nil {
+		return fmt.Errorf("error updating integration: %w", err)
+	}
+	return nil
+}
+
+// GetAuthURL - генерирует ссылку для входа пользователя.
+func (s *Service) GetAuthURL(ctx context.Context, integrationId string) (string, error) {
+	integration, err := s.integrationRepo.Get(ctx, integrationId)
+	if err != nil {
+		return "", err
+	}
+	if integration.SecretKey == "" {
+		return "", fmt.Errorf("no secret key in integration")
+	}
+	url := s.authClient.GenerateOAuthURL(ctx, integration)
+	return url, nil
+}
+
+func updateAccountsTokens(account *domain.Account, tokenData *domain.TokenData) (*domain.Account, error) {
+	if tokenData == nil || tokenData.ID != account.ID {
+		return nil, fmt.Errorf("invalid token data")
+	}
+	account.AccessToken = tokenData.AccessToken
+	account.RefreshToken = tokenData.RefreshToken
+	account.Expires = tokenData.Expires
+	return account, nil
 }

@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 )
 
@@ -18,6 +19,8 @@ type (
 		UpdateAccount(ctx context.Context, account *domain.Account) error
 		// GetAllAccounts - возвращает список всех аккаунтов.
 		GetAllAccounts(ctx context.Context) ([]domain.Account, error)
+		// AddUnisenderKey - добавляет UnisenderKey в аккаунт с указанным id
+		AddUnisenderKey(ctx context.Context, id string, unisenderKey string) error
 	}
 
 	// Integration - интерфейс сервиса для работы с интеграциями.
@@ -50,7 +53,16 @@ type (
 
 		// CheckExpired - проверяет, истёк ли срок действия токена.
 		CheckExpired(ctx context.Context, expires int64) bool
+
+		// ProcessCallback - обрабатывает данные после входа пользователя
+		ProcessCallback(ctx context.Context, authCode, state, integrationId string) error
+
+		// GetAuthURL - генерирует ссылку для входа пользователя.
+		GetAuthURL(ctx context.Context, integrationId string) (string, error)
+	}
+
+	// Sync - интерфейс сервиса для синхронизации контактов с внешним сервисом.
+	Sync interface {
+		SyncContactsToUnisender(ctx context.Context, accountId string) error
 	}
 )
-
-type ()

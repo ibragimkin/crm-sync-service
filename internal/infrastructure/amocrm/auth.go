@@ -8,11 +8,16 @@ import (
 	"net/http"
 
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
+	"github.com/hashicorp/go-multierror"
+)
+
+const (
+	getAccessTokenApiPath = "oauth2/access_token"
 )
 
 // SendUpdateTokenRequest - Отправляет запрос на обновление токена по refresh_token
-func (c *Client) SendUpdateTokenRequest(ctx context.Context, account *domain.Account, integration *domain.Integration) (*domain.Account, error) {
-	url := fmt.Sprintf("https://%s/oauth2/access_token", c.subdomain)
+func (c *Client) SendUpdateTokenRequest(ctx context.Context, account *domain.Account, integration *domain.Integration) (*domain.TokenData, error) {
+	url := fmt.Sprintf("https://%s.%s/%s", account.Subdomain, amoDomain, getAccessTokenApiPath)
 	body := TokenUpdateRequest{
 		ClientID:     integration.ID,
 		ClientSecret: integration.SecretKey,
@@ -44,13 +49,13 @@ func (c *Client) SendUpdateTokenRequest(ctx context.Context, account *domain.Acc
 		if err := json.NewDecoder(resp.Body).Decode(&dtoResp); err != nil {
 			return nil, fmt.Errorf("%v: failed to parse success response: %w", http.StatusInternalServerError, err)
 		}
-		updatedAccount := &domain.Account{}
-		updatedAccount.ID = account.ID
-		updatedAccount.AccessToken = dtoResp.AccessToken
-		updatedAccount.RefreshToken = dtoResp.RefreshToken
-		updatedAccount.Expires = dtoResp.ServerTime + dtoResp.ExpiresIn
+		tokenData := &domain.TokenData{}
+		tokenData.ID = account.ID
+		tokenData.AccessToken = dtoResp.AccessToken
+		tokenData.RefreshToken = dtoResp.RefreshToken
+		tokenData.Expires = dtoResp.ServerTime + dtoResp.ExpiresIn
 
-		return updatedAccount, nil
+		return tokenData, nil
 	}
 
 	// Ошибка
@@ -65,8 +70,8 @@ func (c *Client) SendUpdateTokenRequest(ctx context.Context, account *domain.Acc
 }
 
 // GetAccessTokenRequest - Получает новый access_token по authorization_code
-func (c *Client) GetAccessTokenRequest(ctx context.Context, integration *domain.Integration) (*domain.Account, error) {
-	url := fmt.Sprintf("https://%s/oauth2/access_token", c.subdomain)
+func (c *Client) GetAccessTokenRequest(ctx context.Context, integration *domain.Integration, account *domain.Account) (*domain.TokenData, error) {
+	url := fmt.Sprintf("https://%s.%s/%s", account.Subdomain, amoDomain, getAccessTokenApiPath)
 	body := TokenExchangeRequest{
 		ClientID:     integration.ID,
 		ClientSecret: integration.SecretKey,
@@ -98,13 +103,12 @@ func (c *Client) GetAccessTokenRequest(ctx context.Context, integration *domain.
 			return nil, fmt.Errorf("%v failed to parse success response: %w", http.StatusInternalServerError, err)
 		}
 
-		account := &domain.Account{}
-		account.ID = integration.AccountID
-		account.AccessToken = dtoResp.AccessToken
-		account.RefreshToken = dtoResp.RefreshToken
-		account.Expires = dtoResp.ServerTime + dtoResp.ExpiresIn
-
-		return account, nil
+		tokenData := &domain.TokenData{}
+		tokenData.ID = integration.AccountID
+		tokenData.AccessToken = dtoResp.AccessToken
+		tokenData.RefreshToken = dtoResp.RefreshToken
+		tokenData.Expires = dtoResp.ServerTime + dtoResp.ExpiresIn
+		return tokenData, nil
 	}
 
 	var errResp ErrorResponse
@@ -115,6 +119,42 @@ func (c *Client) GetAccessTokenRequest(ctx context.Context, integration *domain.
 
 	return nil, fmt.Errorf("amoCRM error %d: %s\n %s\n %s",
 		errResp.Status, errResp.Title, errResp.Detail, errResp.Hint)
+}
+
+// GenerateOAuthURL - генерирует ссылку для входа. После входа на redirect_url отправится auth_code.
+func (c *Client) GenerateOAuthURL(ctx context.Context, integration *domain.Integration) string {
+	state := "test_state"
+	c.stateMap[state] = integration.ID
+	authUrl := fmt.Sprintf(" https://www.amocrm.ru/oauth?client_id=%s&state=%s&mode=%s",
+		integration.ID, state, "popup")
+	return authUrl
+}
+
+// CheckState - проверяет, чтобы входящий state существовал и чтобы исходящий state имел тот же integrationId, что и входящий.
+func (c *Client) CheckState(ctx context.Context, integrationId string, state string) error {
+	val, ok := c.stateMap[state]
+	if !ok {
+		return fmt.Errorf("no state map entry for %s found", state)
+	}
+	if val != integrationId {
+		return fmt.Errorf("integrationId for %s does not match with %s", state, integrationId)
+	}
+	delete(c.stateMap, state)
+	return nil
+}
+
+func parseParameters(r *http.Request, keys ...string) ([]string, error) {
+	errs := &multierror.Error{}
+	result := make([]string, 0)
+	for _, key := range keys {
+		value := r.URL.Query().Get(key)
+		if value == "" {
+			errs = multierror.Append(errs, fmt.Errorf("missing %s parameter", key))
+		} else {
+			result = append(result, value)
+		}
+	}
+	return result, errs.ErrorOrNil()
 }
 
 type TokenUpdateRequest struct {

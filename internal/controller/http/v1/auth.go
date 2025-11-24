@@ -2,8 +2,10 @@ package v1
 
 import (
 	"encoding/json"
-	"github.com/go-chi/chi/v5"
+	"log"
 	"net/http"
+
+	"github.com/go-chi/chi/v5"
 )
 
 func (h *V1) Auth(w http.ResponseWriter, r *http.Request) {
@@ -42,4 +44,41 @@ func (h *V1) UpdateToken(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "encode error", http.StatusInternalServerError)
 		return
 	}
+}
+
+func (h *V1) GetAuthURL(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	id := chi.URLParam(r, "id")
+	if id == "" {
+		http.Error(w, "missing id", http.StatusBadRequest)
+	}
+	url, err := h.authService.GetAuthURL(ctx, id)
+	if err != nil {
+		log.Printf("get auth url error: %v", err)
+		http.Error(w, err.Error(), http.StatusNotFound)
+	}
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_, err = w.Write([]byte(url))
+	if err != nil {
+		log.Printf("write response error: %v", err)
+		http.Error(w, "write response error", http.StatusInternalServerError)
+	}
+}
+
+func (h *V1) ProcessAuthCallback(w http.ResponseWriter, r *http.Request) {
+	ctx := r.Context()
+	keys := []string{"code", "state", "referer", "platform", "client_id"}
+	values, err := parseParameters(r, keys)
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	err = h.authService.ProcessCallback(ctx, values[0], values[1], values[4])
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+	w.WriteHeader(http.StatusOK)
 }

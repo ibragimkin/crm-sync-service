@@ -5,13 +5,17 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-func NewRoutes(r chi.Router, accountService service.Account, integrationService service.Integration, authService service.Auth, contactService service.Contact) {
+func NewRoutes(r chi.Router, accountService service.Account, integrationService service.Integration, authService service.Auth, contactService service.Contact, syncService service.Sync) {
 	h := V1{
 		accountService:     accountService,
 		integrationService: integrationService,
 		authService:        authService,
 		contactService:     contactService,
+		syncService:        syncService,
 	}
+
+	AddSwagger(r)
+
 	r.Route("/accounts", func(r chi.Router) {
 		r.Post("/", h.CreateAccount)
 		r.Get("/", h.GetAllAccounts)
@@ -20,6 +24,10 @@ func NewRoutes(r chi.Router, accountService service.Account, integrationService 
 		r.Delete("/{id}", h.DeleteAccount)
 		r.Put("/{id}/token", h.UpdateToken)
 		r.Get("/{id}/contacts", h.GetAllContacts)
+		r.Get("/{accountId}/integrations", h.GetIntegrationByAccountID)
+		r.Post("/unisender", h.AddUnisenderKey)
+		r.Get("/{id}/contacts/unisender", h.SendContactsToUnisender)
+
 	})
 	r.Route("/integrations", func(r chi.Router) {
 		r.Post("/", h.CreateIntegration)
@@ -27,6 +35,8 @@ func NewRoutes(r chi.Router, accountService service.Account, integrationService 
 		r.Put("/{id}", h.UpdateIntegration)
 		r.Delete("/{id}", h.DeleteIntegration)
 		r.Post("/{id}/token", h.Auth)
+		r.Get("/{id}/auth", h.GetAuthURL)
+		r.Get("/callback", h.ProcessAuthCallback)
+		r.Get("/webhook", h.IntegrationTurnedOffHook)
 	})
-	r.Get("/accounts/{accountId}/integrations", h.GetIntegrationByAccountID)
 }

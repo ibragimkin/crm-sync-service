@@ -1,0 +1,54 @@
+package mysqldb
+
+import (
+	"fmt"
+	"log"
+	"time"
+
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
+	"gorm.io/driver/mysql"
+	"gorm.io/gorm"
+)
+
+// ConnectWithRetry - подключается к БД. Если не получается подключиться, делает 5 ретраев до успешного подключения.
+func ConnectWithRetry(dsn string) (*gorm.DB, error) {
+	attempts := 5
+	delay := time.Second * 5
+	var db *gorm.DB
+	var err error
+	for i := 1; i <= attempts; i++ {
+		db, err = gorm.Open(mysql.Open(dsn), &gorm.Config{})
+		if err == nil {
+			sqlDB, err2 := db.DB()
+			if err2 == nil {
+				pingErr := sqlDB.Ping()
+				if pingErr == nil {
+					return db, nil
+				}
+				err = pingErr
+			} else {
+				err = err2
+			}
+		}
+
+		log.Printf("failed to connect to db (attempt %d/%d): %v", i, attempts, err)
+
+		if i < attempts {
+			time.Sleep(delay)
+		}
+	}
+
+	return nil, err
+}
+
+// Migrate выполняет автоматическую миграцию.
+func Migrate(db *gorm.DB) error {
+	if db == nil {
+		return fmt.Errorf("db is nil")
+	}
+
+	return db.AutoMigrate(
+		&domain.Account{},
+		&domain.Integration{},
+	)
+}
