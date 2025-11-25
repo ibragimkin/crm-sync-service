@@ -35,7 +35,7 @@ func ConnectWithRetry(dsn string) (*gorm.DB, error) {
 
 		time.Sleep(delay)
 	}
-
+	log.Fatalf("failed to connect to db\n  db url: %s\n  error: %v", dsn, err)
 	return nil, err
 }
 
