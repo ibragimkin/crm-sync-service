@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package grpc.v1;
+
+option go_package = "gen/";
+
+service AccountService {
+  rpc UnsubscribeAccount (UnsubscribeAccountRequest) returns (UnsubscribeAccountResponse);
+}
+
+message UnsubscribeAccountResponse {
+  bool done = 1;
+  string message = 2;
+}
+
+message UnsubscribeAccountRequest {
+  string accountId = 1;
+}
+

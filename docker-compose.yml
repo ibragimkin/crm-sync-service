@@ -6,9 +6,11 @@ services:
       dockerfile: Dockerfile
     ports:
       - "${HTTP_PORT}:${HTTP_PORT}"
+      - "${GRPC_PORT}:${GRPC_PORT}"
     environment:
       HTTP_PORT: ${HTTP_PORT}
       DATABASE_URL: ${DATABASE_URL}
+      GRPC_PORT: ${GRPC_PORT}
     networks:
       - fullstack
     depends_on:

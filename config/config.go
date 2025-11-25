@@ -14,6 +14,7 @@ type Config struct {
 	HttpPort    string // Порт для HTTP сервера. По умолчанию - 8080
 	HttpTimeout int    // Таймаут для запросов в amocrm (в секундах). По умолчанию - 10сек.
 	DatabaseURL string // URL для подключения к базе данных
+	GRPCPort    string // Порт для gRPC сервера. По умолчанию - 8091
 }
 
 // mustGetEnv получает значение обязательной переменной окружения или возвращает ошибку если она пустая
@@ -40,6 +41,7 @@ func LoadConfig() (*Config, error) {
 	errs := &multierror.Error{}
 
 	httpPort := optionalGetEnv("HTTP_PORT", "8080")
+	grpcPort := optionalGetEnv("GRPC_PORT", "8080")
 
 	timeoutStr := optionalGetEnv("HTTP_TIMEOUT", "10")
 	timeout, err := strconv.Atoi(timeoutStr)
@@ -60,5 +62,6 @@ func LoadConfig() (*Config, error) {
 		HttpPort:    httpPort,
 		HttpTimeout: timeout,
 		DatabaseURL: db,
+		GRPCPort:    grpcPort,
 	}, nil
 }

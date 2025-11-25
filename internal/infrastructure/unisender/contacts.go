@@ -15,12 +15,18 @@ const (
 	importContactsApiPath = "https://api.unisender.com/ru/api/importContacts"
 )
 
-func (u *Client) ImportContacts(ctx context.Context, apiKey string, listID string, contacts []domain.Contact) error {
+func (u *Client) ImportContacts(ctx context.Context, apiKey string, contacts []domain.Contact) error {
 	if len(contacts) > 500 {
 		return fmt.Errorf("%v: unisender can accept maximum 500 contacts, got %v", http.StatusBadRequest, len(contacts))
 	}
-	valuesUrl := formUrlPathValues(apiKey, listID, contacts)
+	values := formUrlPathValues(apiKey, contacts)
+	valuesUrl := values.Encode()
 	urlStr := fmt.Sprintf("%s?%s", importContactsApiPath, valuesUrl)
+	return u.sendContacts(ctx, urlStr)
+}
+
+// Вспомогательная функция для отправки контактов и получения ответов.
+func (u *Client) sendContacts(ctx context.Context, urlStr string) error {
 	req, err := http.NewRequestWithContext(ctx, "POST", urlStr, nil)
 	if err != nil {
 		return fmt.Errorf("%v: failed to create request: %w", http.StatusInternalServerError, err)
@@ -48,7 +54,18 @@ func (u *Client) ImportContacts(ctx context.Context, apiKey string, listID strin
 	return nil
 }
 
-func formUrlPathValues(apiKey string, listID string, contacts []domain.Contact) string {
+func (u *Client) UnsubscribeContacts(ctx context.Context, apiKey string, contacts []domain.Contact) error {
+	if len(contacts) > 500 {
+		return fmt.Errorf("%v: unisender can accept maximum 500 contacts, got %v", http.StatusBadRequest, len(contacts))
+	}
+	values := formUrlPathValues(apiKey, contacts)
+	values = addUrlPathValueUnsubscribe(values, len(contacts))
+	valuesUrl := values.Encode()
+	urlStr := fmt.Sprintf("%s?%s", importContactsApiPath, valuesUrl)
+	return u.sendContacts(ctx, urlStr)
+}
+
+func formUrlPathValues(apiKey string, contacts []domain.Contact) *url.Values {
 	values := url.Values{}
 	values.Set("format", "json")
 	values.Set("api_key", apiKey)
@@ -56,15 +73,24 @@ func formUrlPathValues(apiKey string, listID string, contacts []domain.Contact) 
 	// field_names
 	values.Set("field_names[0]", "email")
 	values.Set("field_names[1]", "Name")
-	values.Set("field_names[2]", "email_list_ids")
 
 	// data
 	for i, c := range contacts {
 		values.Set(fmt.Sprintf("data[%d][0]", i), c.Email)
 		values.Set(fmt.Sprintf("data[%d][1]", i), c.Name)
-		values.Set(fmt.Sprintf("data[%d][2]", i), listID)
 	}
-	return values.Encode()
+	return &values
+}
+
+func addUrlPathValueUnsubscribe(values *url.Values, listLength int) *url.Values {
+
+	values.Set("field_names[2]", "email_status")
+
+	// data
+	for i := 0; i < listLength; i++ {
+		values.Set(fmt.Sprintf("data[%d][2]", i), "unsubscribed")
+	}
+	return values
 }
 
 // ImportContactsResponse представляет ответ от Unisender API при импорте контактов.

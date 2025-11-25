@@ -1,1 +1,3 @@
 **/*_test.go
+cmd/grpc_client
+.idea

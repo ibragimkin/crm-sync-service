@@ -64,5 +64,6 @@ type (
 	// Sync - интерфейс сервиса для синхронизации контактов с внешним сервисом.
 	Sync interface {
 		SyncContactsToUnisender(ctx context.Context, accountId string) error
+		UnsubscribeAccount(ctx context.Context, accountId string) error
 	}
 )
