@@ -17,33 +17,33 @@ const (
 
 func (u *Client) ImportContacts(ctx context.Context, apiKey string, listID string, contacts []domain.Contact) error {
 	if len(contacts) > 500 {
-		return fmt.Errorf("unisender can accept maximum 500 contacts, got %v", len(contacts))
+		return fmt.Errorf("%v: unisender can accept maximum 500 contacts, got %v", http.StatusBadRequest, len(contacts))
 	}
 	valuesUrl := formUrlPathValues(apiKey, listID, contacts)
 	urlStr := fmt.Sprintf("%s?%s", importContactsApiPath, valuesUrl)
 	req, err := http.NewRequestWithContext(ctx, "POST", urlStr, nil)
 	if err != nil {
-		return fmt.Errorf("failed to create request: %w", err)
+		return fmt.Errorf("%v: failed to create request: %w", http.StatusInternalServerError, err)
 	}
 
 	resp, err := u.http.Do(req)
 	if err != nil {
-		return fmt.Errorf("failed to send request: %w", err)
+		return fmt.Errorf("%v: failed to send request: %w", http.StatusInternalServerError, err)
 	}
 	defer resp.Body.Close()
 
 	var response ImportContactsResponse
 	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
-		return fmt.Errorf("failed to parse response: %w", err)
+		return fmt.Errorf("%v: failed to parse response: %w", http.StatusInternalServerError, err)
 	}
 	jsonString, err := json.Marshal(response)
 	if err != nil {
-		return fmt.Errorf("failed to parse response: %w", err)
+		return fmt.Errorf("%v: failed to parse response: %w", http.StatusInternalServerError, err)
 	}
 	log.Println(string(jsonString))
 
 	if resp.StatusCode >= 400 {
-		return fmt.Errorf("%s: error from Unisender: %s", resp.StatusCode, response.Result.Log)
+		return fmt.Errorf("%v: error from Unisender: %s", resp.StatusCode, response.Result.Log)
 	}
 	return nil
 }

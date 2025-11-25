@@ -134,10 +134,10 @@ func (c *Client) GenerateOAuthURL(ctx context.Context, integration *domain.Integ
 func (c *Client) CheckState(ctx context.Context, integrationId string, state string) error {
 	val, ok := c.stateMap[state]
 	if !ok {
-		return fmt.Errorf("no state map entry for %s found", state)
+		return fmt.Errorf("%v: no state map entry for %s found", http.StatusNotFound, state)
 	}
 	if val != integrationId {
-		return fmt.Errorf("integrationId for %s does not match with %s", state, integrationId)
+		return fmt.Errorf("%v: integrationId for %s does not match with %s", http.StatusNotFound, state, integrationId)
 	}
 	delete(c.stateMap, state)
 	return nil

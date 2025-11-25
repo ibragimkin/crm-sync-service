@@ -16,7 +16,7 @@ func ConnectWithRetry(dsn string) (*gorm.DB, error) {
 	delay := time.Second * 5
 	var db *gorm.DB
 	var err error
-	for i := 1; i <= attempts; i++ {
+	for i := 0; i < attempts; i++ {
 		db, err = gorm.Open(mysql.Open(dsn), &gorm.Config{})
 		if err == nil {
 			sqlDB, err2 := db.DB()
@@ -31,11 +31,9 @@ func ConnectWithRetry(dsn string) (*gorm.DB, error) {
 			}
 		}
 
-		log.Printf("failed to connect to db (attempt %d/%d): %v", i, attempts, err)
+		log.Printf("failed to connect to db (attempt %d/%d): %v", i+1, attempts+1, err)
 
-		if i < attempts {
-			time.Sleep(delay)
-		}
+		time.Sleep(delay)
 	}
 
 	return nil, err
