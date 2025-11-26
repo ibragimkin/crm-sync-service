@@ -11,10 +11,12 @@ import (
 
 // Config содержит все конфигурационные параметры приложения
 type Config struct {
-	HttpPort    string // Порт для HTTP сервера. По умолчанию - 8080
-	HttpTimeout int    // Таймаут для запросов в amocrm (в секундах). По умолчанию - 10сек.
-	DatabaseURL string // URL для подключения к базе данных
-	GRPCPort    string // Порт для gRPC сервера. По умолчанию - 8091
+	HttpPort          string // Порт для HTTP сервера. По умолчанию - 8080
+	HttpTimeout       int    // Таймаут для запросов в amocrm (в секундах). По умолчанию - 10сек.
+	DatabaseURL       string // URL для подключения к базе данных
+	GRPCPort          string // Порт для gRPC сервера. По умолчанию - 8091
+	BeanstalkURL      string
+	BeanstalkSyncTube string
 }
 
 // mustGetEnv получает значение обязательной переменной окружения или возвращает ошибку если она пустая
@@ -54,14 +56,23 @@ func LoadConfig() (*Config, error) {
 		errs = multierror.Append(errs, err)
 	}
 
+	beanstalkUrl, err := mustGetEnv("BEANSTALK_URL")
+	if err != nil {
+		errs = multierror.Append(errs, err)
+	}
+
+	beanstalkSyncTube := optionalGetEnv("BEANSTALK_SYNC_TUBE", "sync_contacts")
+
 	if errs != nil && errs.Len() > 0 {
 		return nil, fmt.Errorf("failed to get enviromental variables: %s", errs.Error())
 	}
 
 	return &Config{
-		HttpPort:    httpPort,
-		HttpTimeout: timeout,
-		DatabaseURL: db,
-		GRPCPort:    grpcPort,
+		HttpPort:          httpPort,
+		HttpTimeout:       timeout,
+		DatabaseURL:       db,
+		GRPCPort:          grpcPort,
+		BeanstalkURL:      beanstalkUrl,
+		BeanstalkSyncTube: beanstalkSyncTube,
 	}, nil
 }

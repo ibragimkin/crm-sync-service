@@ -8,6 +8,7 @@ type Account struct {
 	Expires        int64  `json:"expires"`         // Дата просрочки токена доступа
 	UnisenderKey   string `json:"unisender_key"`   // Токен unisender
 	IsUnsubscribed bool   `json:"is_unsubscribed"` // Статус подписки пользователя.
+	Synced         bool   `json:"synced"`
 }
 
 type TokenData struct {

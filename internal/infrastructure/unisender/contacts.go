@@ -60,7 +60,7 @@ func (u *Client) UnsubscribeContacts(ctx context.Context, apiKey string, contact
 		return fmt.Errorf("%v: unisender can accept maximum 500 contacts, got %v", http.StatusBadRequest, len(contacts))
 	}
 	values := formUrlPathValues(apiKey, contacts)
-	values = addUrlPathValueInactive(values, len(contacts))
+	values = addUrlPathValueDelete(values, len(contacts))
 	valuesUrl := values.Encode()
 	urlStr := fmt.Sprintf("%s?%s", importContactsApiPath, valuesUrl)
 	return u.sendContacts(ctx, urlStr)
@@ -92,11 +92,11 @@ func addUrlPathValueActive(values *url.Values, listLength int) *url.Values {
 	return values
 }
 
-func addUrlPathValueInactive(values *url.Values, listLength int) *url.Values {
-	values.Set("field_names[2]", "email_status")
+func addUrlPathValueDelete(values *url.Values, listLength int) *url.Values {
+	values.Set("field_names[2]", "delete")
 	// data
 	for i := 0; i < listLength; i++ {
-		values.Set(fmt.Sprintf("data[%d][2]", i), "inactive")
+		values.Set(fmt.Sprintf("data[%d][2]", i), "1")
 		// ставлю 'inactive', а не 'unsubscribed', т.к. 'unsubscribed' делает статус неизменяемым.
 	}
 	return values

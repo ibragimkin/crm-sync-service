@@ -3,6 +3,7 @@ module git.amocrm.ru/ibrkindarov/go-dev-school/account-service
 go 1.25.1
 
 require (
+	github.com/beanstalkd/go-beanstalk v0.2.0
 	github.com/go-chi/chi/v5 v5.2.3
 	github.com/go-openapi/runtime v0.29.2
 	github.com/hashicorp/go-multierror v1.1.1
