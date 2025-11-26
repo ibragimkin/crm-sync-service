@@ -59,10 +59,8 @@ services:
     container_name: ddev-beanstalkd
     image: schickling/beanstalkd
     restart: "no"
-    expose:
-      - 11300
-    ports:
-      - 11300:11300
+    networks:
+      - fullstack
     labels:
       com.ddev.site-name: "sitename"
     volumes:
@@ -70,7 +68,6 @@ services:
 
 
 volumes:
-  api:
   database_mysql:
 
 networks:

@@ -27,7 +27,8 @@ func NewService(client QueueClient) *Service {
 	}
 }
 
-func (s *Service) ProduceAccountJob(ctx context.Context, accountId string) (uint64, error) {
+// ProduceAccountJob - Создаёт задачу
+func (s *Service) ProduceAccountJob(ctx context.Context, body any) (uint64, error) {
 	payload := JobPayload{AccountId: accountId}
 	jsonPayload, err := json.Marshal(payload)
 	if err != nil {
