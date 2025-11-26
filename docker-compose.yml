@@ -58,8 +58,6 @@ services:
     container_name: ddev-beanstalkd
     image: schickling/beanstalkd
     restart: "no"
-    ports:
-      - 11300:11300 #УБРАТЬ УБРАТЬ
     networks:
       - fullstack
     labels:
