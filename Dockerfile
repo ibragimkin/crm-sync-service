@@ -1,14 +1,17 @@
-# использую одноэтапную сборку, т.к. для тестирования так быстрее. В будущем поменяю на двухэтапную.
-FROM golang:1.25.1-alpine
+FROM golang:1.25.1-alpine AS builder
 
 WORKDIR /app
 
 COPY go.mod go.sum ./
-
 RUN go mod download
 
 COPY . .
 
-RUN go build -o main "./cmd/app"
+RUN go build -o app ./cmd/app
 
-CMD ["./main"]
+FROM alpine:3.20
+
+WORKDIR /app
+COPY --from=builder /app/app ./app
+
+CMD ["./app"]

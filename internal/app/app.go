@@ -10,12 +10,14 @@ import (
 	mygrpc "git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/controller/grpc"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/controller/http"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/infrastructure/amocrm"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/infrastructure/beanstalk"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/infrastructure/db/mysqldb"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/infrastructure/unisender"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/account"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/auth"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/contact"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/integration"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/queue"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/sync"
 	"google.golang.org/grpc"
 )
@@ -39,7 +41,7 @@ func Run() {
 
 	accountRepo := mysqldb.NewAccountRepository(database)
 	integrationRepo := mysqldb.NewIntegrationRepository(database)
-
+	contactRepo := mysqldb.NewContactRepository(database)
 	accountSvc := account.NewService(accountRepo, integrationRepo)
 	integrationSvc := integration.NewService(integrationRepo, accountRepo)
 
@@ -47,8 +49,13 @@ func Run() {
 	unisenderClient := unisender.NewClient(cfg.HttpTimeout)
 
 	authSvc := auth.NewService(accountRepo, integrationRepo, amocrmClient)
-	contactSvc := contact.NewService(accountRepo, authSvc, amocrmClient)
-	syncSvc := sync.NewService(accountRepo, contactSvc, unisenderClient)
+	contactSvc := contact.NewService(accountRepo, authSvc, amocrmClient, contactRepo)
+	beanstalkClient, err := beanstalk.NewSyncProducer(cfg.BeanstalkURL, cfg.BeanstalkSyncTube)
+	if err != nil {
+		log.Fatalf("Error creating beanstalk client: %s\n", err)
+	}
+	queueService := queue.NewService(beanstalkClient)
+	syncSvc := sync.NewService(accountRepo, contactSvc, unisenderClient, queueService)
 
 	grpcServer := grpc.NewServer()
 

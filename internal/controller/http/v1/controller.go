@@ -2,6 +2,7 @@ package v1
 
 import (
 	"fmt"
+	"log"
 	"net/http"
 
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service"
@@ -16,6 +17,8 @@ type V1 struct {
 	syncService        service.Sync
 }
 
+// Utility:
+
 func parseParameters(r *http.Request, keys []string) ([]string, error) {
 	errs := &multierror.Error{}
 	result := make([]string, 0)
@@ -28,4 +31,11 @@ func parseParameters(r *http.Request, keys []string) ([]string, error) {
 		}
 	}
 	return result, errs.ErrorOrNil()
+}
+
+// errorAndLog - логирует ошибку и записывает её в ответ.
+// TODO: сделать полноценный логгер с уровнями.
+func errorAndLog(w http.ResponseWriter, errString string, code int) {
+	http.Error(w, errString, code)
+	log.Printf(errString)
 }

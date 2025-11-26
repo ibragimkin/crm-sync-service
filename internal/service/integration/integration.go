@@ -4,22 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 )
 
 type (
 	// AccountRepository - интерфейс репозитория для работы с аккаунтами.
 	AccountRepository interface {
-		// Create - сохраняет новый аккаунт.
-		Create(ctx context.Context, account *domain.Account) error
-		// Update - обновляет существующий аккаунт.
-		Update(ctx context.Context, account *domain.Account) error
-		// Delete - удаляет аккаунт по ID.
-		Delete(ctx context.Context, id string) error
 		// Get - возвращает аккаунт по ID.
 		Get(ctx context.Context, id string) (*domain.Account, error)
-		// GetAll - возвращает список всех аккаунтов.
-		GetAll(ctx context.Context) ([]domain.Account, error)
 	}
 
 	// IntegrationRepository - интерфейс репозитория для работы с интеграциями.

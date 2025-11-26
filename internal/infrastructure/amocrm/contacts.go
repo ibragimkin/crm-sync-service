@@ -14,12 +14,13 @@ import (
 type ContactsResponse struct {
 	Page     int `json:"_page"`
 	Embedded struct {
-		Contacts []AmoContact `json:"contacts"`
+		Contacts  []AmoContact `json:"contacts"`
+		AccountID string       `json:"account_id"`
 	} `json:"_embedded"`
 }
 
 type AmoContact struct {
-	ID        int64  `json:"id"`
+	ID        uint64 `json:"id"`
 	Name      string `json:"name"`
 	FirstName string `json:"first_name"`
 	LastName  string `json:"last_name"`

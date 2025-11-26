@@ -17,7 +17,9 @@ func ConnectWithRetry(dsn string) (*gorm.DB, error) {
 	var db *gorm.DB
 	var err error
 	for i := 0; i < attempts; i++ {
-		db, err = gorm.Open(mysql.Open(dsn), &gorm.Config{})
+		db, err = gorm.Open(mysql.Open(dsn), &gorm.Config{
+			DisableForeignKeyConstraintWhenMigrating: true,
+		})
 		if err == nil {
 			sqlDB, err2 := db.DB()
 			if err2 == nil {
@@ -48,5 +50,6 @@ func Migrate(db *gorm.DB) error {
 	return db.AutoMigrate(
 		&domain.Account{},
 		&domain.Integration{},
+		&domain.Contact{},
 	)
 }

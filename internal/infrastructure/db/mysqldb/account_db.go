@@ -20,19 +20,19 @@ func NewAccountRepository(db *gorm.DB) *AccountDb {
 
 // Create - сохраняет новый аккаунт.
 func (r *AccountDb) Create(ctx context.Context, account *domain.Account) error {
-	result := r.DB.Create(account)
+	result := r.DB.WithContext(ctx).Create(account)
 	return result.Error
 }
 
 // Update - обновляет существующий аккаунт.
 func (r *AccountDb) Update(ctx context.Context, account *domain.Account) error {
-	result := r.DB.Save(account)
+	result := r.DB.WithContext(ctx).Save(account)
 	return result.Error
 }
 
 // Delete - удаляет аккаунт по ID.
 func (r *AccountDb) Delete(ctx context.Context, id string) error {
-	result := r.DB.Delete(&domain.Account{}, "id = ?", id)
+	result := r.DB.WithContext(ctx).Delete(&domain.Account{}, "id = ?", id)
 	if result.RowsAffected == 0 {
 		return errors.New("account not found")
 	}
@@ -42,7 +42,7 @@ func (r *AccountDb) Delete(ctx context.Context, id string) error {
 // Get - возвращает аккаунт по ID.
 func (r *AccountDb) Get(ctx context.Context, id string) (*domain.Account, error) {
 	var account domain.Account
-	result := r.DB.First(&account, "id = ?", id)
+	result := r.DB.WithContext(ctx).First(&account, "id = ?", id)
 	if result.Error != nil {
 		return nil, result.Error
 	}
@@ -52,7 +52,7 @@ func (r *AccountDb) Get(ctx context.Context, id string) (*domain.Account, error)
 // GetAll - возвращает список всех аккаунтов.
 func (r *AccountDb) GetAll(ctx context.Context) ([]domain.Account, error) {
 	var accounts []domain.Account
-	result := r.DB.Find(&accounts)
+	result := r.DB.WithContext(ctx).Find(&accounts)
 	if result.Error != nil {
 		return nil, result.Error
 	}

@@ -39,8 +39,23 @@ type (
 
 	// Contact - интерфейс сервиса получения контактов.
 	Contact interface {
-		// GetAllContacts - возвращает список контактов для указанного аккаунта.
-		GetAllContacts(ctx context.Context, accountId string) ([]domain.Contact, error)
+		// GetByAccountIdFromCRM - возвращает список контактов для указанного аккаунта из CRM.
+		GetByAccountIdFromCRM(ctx context.Context, accountId string) ([]domain.Contact, error)
+
+		// GetByAccountId - возвращает список контактов для указанного аккаунта из БД.
+		GetByAccountId(ctx context.Context, accountId string) ([]domain.Contact, error)
+
+		// CreateContact - сохраняет контакт в БД
+		CreateContact(ctx context.Context, contact *domain.Contact) error
+
+		// UpdateContact - обновляет контакт в БД
+		UpdateContact(ctx context.Context, contact *domain.Contact) error
+
+		// UpsertContacts - добавляет слайс контактов в БД
+		UpsertContacts(ctx context.Context, contacts []domain.Contact) error
+
+		// GetContact - получает контакт по его id.
+		GetContact(ctx context.Context, contactId string) (*domain.Contact, error)
 	}
 
 	// Auth - интерфейс сервиса авторизации и работы с токенами.
@@ -65,10 +80,13 @@ type (
 	Sync interface {
 		SyncContactsToUnisender(ctx context.Context, accountId string) error
 		UnsubscribeAccount(ctx context.Context, accountId string) error
+		FullSyncContactsRequest(ctx context.Context, accountId string) error
+		UpdateContactHook(ctx context.Context, contact *domain.Contact) error
+		ContactCreatedHook(ctx context.Context, contact *domain.Contact) error
 	}
 
-	// Queue - интерфейс сервиса для создания задач для воркера.
 	Queue interface {
-		ProduceAccountJob(ctx context.Context, accountId string) (uint64, error)
+		ProduceSyncContactJob(ctx context.Context, accountId, contactId string) (uint64, error)
+		ProduceImportContactsJob(ctx context.Context, accountId string) (uint64, error)
 	}
 )

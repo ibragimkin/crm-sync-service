@@ -27,7 +27,8 @@ func NewRoutes(r chi.Router, accountService service.Account, integrationService 
 		r.Get("/{accountId}/integrations", h.GetIntegrationByAccountID)
 		r.Post("/unisender", h.AddUnisenderKey)
 		r.Get("/{id}/contacts/unisender", h.SendContactsToUnisender)
-
+		r.Get("/{id}/contacts/unisender/request", h.SyncContactsRequest)
+		r.Post("/webhook", h.ContactWebhook)
 	})
 	r.Route("/integrations", func(r chi.Router) {
 		r.Post("/", h.CreateIntegration)

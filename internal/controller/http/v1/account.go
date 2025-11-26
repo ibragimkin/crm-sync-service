@@ -18,18 +18,18 @@ func (h *V1) CreateAccount(w http.ResponseWriter, r *http.Request) {
 
 	var acc domain.Account
 	if err := json.NewDecoder(r.Body).Decode(&acc); err != nil {
-		http.Error(w, "invalid body", http.StatusBadRequest)
+		errorAndLog(w, "invalid body", http.StatusBadRequest)
 		return
 	}
 
 	if err := h.accountService.CreateAccount(ctx, &acc); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		errorAndLog(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	w.WriteHeader(http.StatusCreated)
 	if err := json.NewEncoder(w).Encode(acc); err != nil {
-		http.Error(w, "encode error", http.StatusInternalServerError)
+		errorAndLog(w, "encode error", http.StatusInternalServerError)
 		return
 	}
 }
@@ -39,13 +39,13 @@ func (h *V1) GetAllAccounts(w http.ResponseWriter, r *http.Request) {
 
 	accounts, err := h.accountService.GetAllAccounts(ctx)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		errorAndLog(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(accounts); err != nil {
-		http.Error(w, "encode error", http.StatusInternalServerError)
+		errorAndLog(w, "encode error", http.StatusInternalServerError)
 		return
 	}
 }
@@ -54,23 +54,23 @@ func (h *V1) GetAccountByID(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id := chi.URLParam(r, "id")
 	if id == "" {
-		http.Error(w, "missing id", http.StatusBadRequest)
+		errorAndLog(w, "missing id", http.StatusBadRequest)
 		return
 	}
 
 	acc, err := h.accountService.GetAccount(ctx, &domain.Account{ID: id})
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		errorAndLog(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	if acc == nil {
-		http.Error(w, "not found", http.StatusNotFound)
+		errorAndLog(w, "not found", http.StatusNotFound)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(acc); err != nil {
-		http.Error(w, "encode error", http.StatusInternalServerError)
+		errorAndLog(w, "encode error", http.StatusInternalServerError)
 		return
 	}
 }
@@ -79,13 +79,13 @@ func (h *V1) UpdateAccount(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id := chi.URLParam(r, "id")
 	if id == "" {
-		http.Error(w, "missing id", http.StatusBadRequest)
+		errorAndLog(w, "missing id", http.StatusBadRequest)
 		return
 	}
 
 	var acc domain.Account
 	if err := json.NewDecoder(r.Body).Decode(&acc); err != nil {
-		http.Error(w, "invalid body", http.StatusBadRequest)
+		errorAndLog(w, "invalid body", http.StatusBadRequest)
 		return
 	}
 
@@ -94,13 +94,13 @@ func (h *V1) UpdateAccount(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.accountService.UpdateAccount(ctx, &acc); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		errorAndLog(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(acc); err != nil {
-		http.Error(w, "encode error", http.StatusInternalServerError)
+		errorAndLog(w, "encode error", http.StatusInternalServerError)
 		return
 	}
 }
@@ -109,12 +109,12 @@ func (h *V1) DeleteAccount(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id := chi.URLParam(r, "id")
 	if id == "" {
-		http.Error(w, "missing id", http.StatusBadRequest)
+		errorAndLog(w, "missing id", http.StatusBadRequest)
 		return
 	}
 
 	if err := h.accountService.DeleteAccount(ctx, &domain.Account{ID: id}); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		errorAndLog(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 
@@ -142,7 +142,7 @@ func (h *V1) AddUnisenderKey(w http.ResponseWriter, r *http.Request) {
 	err = h.accountService.AddUnisenderKey(ctx, addUnisenderKeyDTO.AccountID, addUnisenderKeyDTO.UnisenderKey)
 	if err != nil {
 		log.Printf(err.Error())
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		errorAndLog(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	log.Printf("Added unisender key")

@@ -31,14 +31,16 @@ type UnisenderClient interface {
 type Service struct {
 	accountRepository AccountRepository
 	contactService    service.Contact
+	queueService      service.Queue
 	unisenderClient   UnisenderClient
 }
 
-func NewService(repository AccountRepository, contactService service.Contact, unisenderClient UnisenderClient) *Service {
+func NewService(repository AccountRepository, contactService service.Contact, unisenderClient UnisenderClient, queueService service.Queue) *Service {
 	return &Service{
 		accountRepository: repository,
 		contactService:    contactService,
 		unisenderClient:   unisenderClient,
+		queueService:      queueService,
 	}
 }
 func (s *Service) SyncContactsToUnisender(ctx context.Context, accountId string) error {
@@ -53,7 +55,7 @@ func (s *Service) SyncContactsToUnisender(ctx context.Context, accountId string)
 		return fmt.Errorf("no unisender key for account %s", accountId)
 	}
 
-	contacts, err := s.contactService.GetAllContacts(ctx, accountId)
+	contacts, err := s.contactService.GetByAccountIdFromCRM(ctx, accountId)
 	if err != nil {
 		return fmt.Errorf("failed to get contacts: %w", err)
 	}
@@ -75,13 +77,55 @@ func (s *Service) UnsubscribeAccount(ctx context.Context, accountId string) erro
 	if err != nil {
 		return fmt.Errorf("failed to update account: %w", err)
 	}
-	contacts, err := s.contactService.GetAllContacts(ctx, account.ID)
+	contacts, err := s.contactService.GetByAccountIdFromCRM(ctx, account.ID)
 	if err != nil {
 		return fmt.Errorf("failed to get contacts: %w", err)
 	}
 	err = s.unisenderClient.UnsubscribeContacts(ctx, account.UnisenderKey, contacts)
 	if err != nil {
 		return fmt.Errorf("failed to unsubscribe contacts: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) ContactCreatedHook(ctx context.Context, contact *domain.Contact) error {
+	contact.Synced = false
+	err := s.contactService.CreateContact(ctx, contact)
+	if err != nil {
+		return fmt.Errorf("failed to create contact: %w", err)
+	}
+	_, err = s.queueService.ProduceSyncContactJob(ctx, contact.AccountId, contact.ContactId)
+	if err != nil {
+		return fmt.Errorf("failed to produce sync contact job: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) FullSyncContactsRequest(ctx context.Context, accountId string) error {
+	_, err := s.accountRepository.Get(ctx, accountId)
+	if err != nil {
+		return fmt.Errorf("failed to get contactt: %w", err)
+	}
+	contacts, err := s.contactService.GetByAccountIdFromCRM(ctx, accountId)
+	if err != nil {
+		return fmt.Errorf("failed to get contacts: %w", err)
+	}
+	err = s.contactService.UpsertContacts(ctx, contacts)
+	if err != nil {
+		return fmt.Errorf("failed to upsert contacts: %w", err)
+	}
+	_, err = s.queueService.ProduceImportContactsJob(ctx, accountId)
+	if err != nil {
+		return fmt.Errorf("failed to produce import contacts job: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) UpdateContactHook(ctx context.Context, contact *domain.Contact) error {
+	contact.Synced = false
+	err := s.contactService.UpdateContact(ctx, contact)
+	if err != nil {
+		return fmt.Errorf("failed to update contact: %w", err)
 	}
 	return nil
 }

@@ -11,16 +11,17 @@ import (
 type (
 	// AccountRepository - интерфейс репозитория для работы с аккаунтами.
 	AccountRepository interface {
-		// Create - сохраняет новый аккаунт.
-		Create(ctx context.Context, account *domain.Account) error
-		// Update - обновляет существующий аккаунт.
-		Update(ctx context.Context, account *domain.Account) error
-		// Delete - удаляет аккаунт по ID.
-		Delete(ctx context.Context, id string) error
 		// Get - возвращает аккаунт по ID.
 		Get(ctx context.Context, id string) (*domain.Account, error)
-		// GetAll - возвращает список всех аккаунтов.
-		GetAll(ctx context.Context) ([]domain.Account, error)
+	}
+
+	// ContactRepository - интерфейс репозитория для работы с контактами.
+	ContactRepository interface {
+		Get(ctx context.Context, id string) (*domain.Contact, error)
+		Create(ctx context.Context, contact *domain.Contact) error
+		Update(ctx context.Context, contact *domain.Contact) error
+		GetByAccountId(ctx context.Context, accountId string) ([]domain.Contact, error)
+		Upsert(ctx context.Context, contacts []domain.Contact) error
 	}
 )
 
@@ -32,21 +33,39 @@ type CRMClient interface {
 // Service - сервис работы с контактами.
 type Service struct {
 	accountRepo AccountRepository
+	contactRepo ContactRepository
 	authService service.Auth
 	crmClient   CRMClient
 }
 
+func (s *Service) CreateContact(ctx context.Context, contact *domain.Contact) error {
+	err := s.contactRepo.Create(ctx, contact)
+	if err != nil {
+		return fmt.Errorf("failed to create contact: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) UpdateContact(ctx context.Context, contact *domain.Contact) error {
+	err := s.contactRepo.Update(ctx, contact)
+	if err != nil {
+		return fmt.Errorf("failed to update contact: %w", err)
+	}
+	return nil
+}
+
 // NewService - создаёт сервис для получения контактов.
-func NewService(accountRepository AccountRepository, authService service.Auth, crmClient CRMClient) *Service {
+func NewService(accountRepository AccountRepository, authService service.Auth, crmClient CRMClient, repository ContactRepository) *Service {
 	return &Service{
 		accountRepo: accountRepository,
 		authService: authService,
 		crmClient:   crmClient,
+		contactRepo: repository,
 	}
 }
 
-// GetAllContacts - возвращает все контакты для указанного аккаунта, обновляя токен при необходимости.
-func (s *Service) GetAllContacts(ctx context.Context, accountId string) ([]domain.Contact, error) {
+// GetByAccountIdFromCRM - возвращает все контакты для указанного аккаунта из CRM, обновляя токен при необходимости.
+func (s *Service) GetByAccountIdFromCRM(ctx context.Context, accountId string) ([]domain.Contact, error) {
 	account, err := s.accountRepo.Get(ctx, accountId)
 	if err != nil {
 		return nil, fmt.Errorf("error getting account: %w", err)
@@ -66,4 +85,28 @@ func (s *Service) GetAllContacts(ctx context.Context, accountId string) ([]domai
 	}
 
 	return contacts, nil
+}
+
+func (s *Service) GetByAccountId(ctx context.Context, accountId string) ([]domain.Contact, error) {
+	contacts, err := s.contactRepo.GetByAccountId(ctx, accountId)
+	if err != nil {
+		return nil, fmt.Errorf("error getting contacts: %w", err)
+	}
+	return contacts, nil
+}
+
+func (s *Service) UpsertContacts(ctx context.Context, contacts []domain.Contact) error {
+	err := s.contactRepo.Upsert(ctx, contacts)
+	if err != nil {
+		return fmt.Errorf("failed to upsert contacts: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) GetContact(ctx context.Context, contactId string) (*domain.Contact, error) {
+	contact, err := s.contactRepo.Get(ctx, contactId)
+	if err != nil {
+		return nil, fmt.Errorf("error getting contact: %w", err)
+	}
+	return contact, nil
 }
