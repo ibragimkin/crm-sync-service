@@ -93,10 +93,10 @@ func addUrlPathValueActive(values *url.Values, listLength int) *url.Values {
 }
 
 func addUrlPathValueDelete(values *url.Values, listLength int) *url.Values {
-	values.Set("field_names[2]", "delete")
+	values.Set("field_names[2]", "email_status")
 	// data
 	for i := 0; i < listLength; i++ {
-		values.Set(fmt.Sprintf("data[%d][2]", i), "1")
+		values.Set(fmt.Sprintf("data[%d][2]", i), "inactive")
 		// ставлю 'inactive', а не 'unsubscribed', т.к. 'unsubscribed' делает статус неизменяемым.
 	}
 	return values
