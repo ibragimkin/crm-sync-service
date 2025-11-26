@@ -66,4 +66,9 @@ type (
 		SyncContactsToUnisender(ctx context.Context, accountId string) error
 		UnsubscribeAccount(ctx context.Context, accountId string) error
 	}
+
+	// Queue - интерфейс сервиса для создания задач для воркера.
+	Queue interface {
+		ProduceAccountJob(ctx context.Context, accountId string) (uint64, error)
+	}
 )
