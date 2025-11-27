@@ -14,7 +14,7 @@ type (
 		// DeleteAccount - удаляет аккаунт и его связанные данные.
 		DeleteAccount(ctx context.Context, account *domain.Account) error
 		// GetAccount - возвращает аккаунт по указанному ID.
-		GetAccount(ctx context.Context, account *domain.Account) (*domain.Account, error)
+		GetAccount(ctx context.Context, id string) (*domain.Account, error)
 		// UpdateAccount - обновляет данные существующего аккаунта.
 		UpdateAccount(ctx context.Context, account *domain.Account) error
 		// GetAllAccounts - возвращает список всех аккаунтов.

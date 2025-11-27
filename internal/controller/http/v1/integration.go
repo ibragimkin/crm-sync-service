@@ -17,18 +17,18 @@ func (h *V1) CreateIntegration(w http.ResponseWriter, r *http.Request) {
 
 	var integration domain.Integration
 	if err := json.NewDecoder(r.Body).Decode(&integration); err != nil {
-		errorAndLog(w, "invalid body", http.StatusBadRequest)
+		errorAndLog(w, fmt.Errorf("invalid body: %w", err), http.StatusBadRequest)
 		return
 	}
 
 	if err := h.integrationService.CreateIntegration(ctx, &integration); err != nil {
-		errorAndLog(w, err.Error(), http.StatusInternalServerError)
+		errorAndLog(w, err, http.StatusInternalServerError)
 		return
 	}
 
 	w.WriteHeader(http.StatusCreated)
 	if err := json.NewEncoder(w).Encode(integration); err != nil {
-		errorAndLog(w, "encode error", http.StatusInternalServerError)
+		errorAndLog(w, fmt.Errorf("encode error: %w", err), http.StatusInternalServerError)
 		return
 	}
 }
@@ -37,23 +37,19 @@ func (h *V1) GetIntegrationByID(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id := chi.URLParam(r, "id")
 	if id == "" {
-		errorAndLog(w, "missing id", http.StatusBadRequest)
+		errorAndLog(w, fmt.Errorf("missing id"), http.StatusBadRequest)
 		return
 	}
 
 	integration, err := h.integrationService.GetIntegration(ctx, id)
 	if err != nil {
-		errorAndLog(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	if integration == nil {
-		errorAndLog(w, "not found", http.StatusNotFound)
+		errorAndLog(w, err, http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(integration); err != nil {
-		errorAndLog(w, "encode error", http.StatusInternalServerError)
+		errorAndLog(w, fmt.Errorf("encode error: %w", err), http.StatusInternalServerError)
 		return
 	}
 }
@@ -62,13 +58,13 @@ func (h *V1) UpdateIntegration(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id := chi.URLParam(r, "id")
 	if id == "" {
-		errorAndLog(w, "missing id", http.StatusBadRequest)
+		errorAndLog(w, fmt.Errorf("missing id"), http.StatusBadRequest)
 		return
 	}
 
 	var integration domain.Integration
 	if err := json.NewDecoder(r.Body).Decode(&integration); err != nil {
-		errorAndLog(w, "invalid body", http.StatusBadRequest)
+		errorAndLog(w, fmt.Errorf("invalid body: %w", err), http.StatusBadRequest)
 		return
 	}
 
@@ -77,13 +73,13 @@ func (h *V1) UpdateIntegration(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := h.integrationService.UpdateIntegration(ctx, &integration); err != nil {
-		errorAndLog(w, err.Error(), http.StatusInternalServerError)
+		errorAndLog(w, err, http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(integration); err != nil {
-		errorAndLog(w, "encode error", http.StatusInternalServerError)
+		errorAndLog(w, fmt.Errorf("encode error: %w", err), http.StatusInternalServerError)
 		return
 	}
 }
@@ -92,12 +88,12 @@ func (h *V1) DeleteIntegration(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id := chi.URLParam(r, "id")
 	if id == "" {
-		errorAndLog(w, "missing id", http.StatusBadRequest)
+		errorAndLog(w, fmt.Errorf("missing id"), http.StatusBadRequest)
 		return
 	}
 
 	if err := h.integrationService.DeleteIntegration(ctx, id); err != nil {
-		errorAndLog(w, err.Error(), http.StatusInternalServerError)
+		errorAndLog(w, err, http.StatusInternalServerError)
 		return
 	}
 
@@ -108,19 +104,19 @@ func (h *V1) GetIntegrationByAccountID(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	accountID := chi.URLParam(r, "accountId")
 	if accountID == "" {
-		errorAndLog(w, "missing accountId", http.StatusBadRequest)
+		errorAndLog(w, fmt.Errorf("missing accountId"), http.StatusBadRequest)
 		return
 	}
 
 	integrations, err := h.integrationService.GetByAccountId(ctx, accountID)
 	if err != nil {
-		errorAndLog(w, err.Error(), http.StatusInternalServerError)
+		errorAndLog(w, err, http.StatusInternalServerError)
 		return
 	}
 
 	w.Header().Set("Content-Type", "application/json")
 	if err := json.NewEncoder(w).Encode(integrations); err != nil {
-		errorAndLog(w, "encode error", http.StatusInternalServerError)
+		errorAndLog(w, fmt.Errorf("encode error: %w", err), http.StatusInternalServerError)
 		return
 	}
 }

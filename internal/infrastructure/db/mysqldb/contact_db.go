@@ -21,7 +21,8 @@ func NewContactRepository(db *gorm.DB) *ContactDb {
 // Create - сохраняет новый контакт.
 func (r *ContactDb) Create(ctx context.Context, contact *domain.Contact) error {
 	result := r.DB.WithContext(ctx).Create(contact)
-	return result.Error
+	return mapDbError(result.Error)
+
 }
 
 // Update - обновляет существующый контакт.
@@ -31,7 +32,7 @@ func (r *ContactDb) Update(ctx context.Context, contact *domain.Contact) error {
 		Where("id = ?", contact.ID).
 		Updates(contact)
 
-	return result.Error
+	return mapDbError(result.Error)
 }
 
 // Get - возвращает контакт по ID.
@@ -39,7 +40,7 @@ func (r *ContactDb) Get(ctx context.Context, id string) (*domain.Contact, error)
 	var contact domain.Contact
 	result := r.DB.WithContext(ctx).First(&contact, "id = ?", id)
 	if result.Error != nil {
-		return nil, result.Error
+		return nil, mapDbError(result.Error)
 	}
 	return &contact, nil
 }
@@ -49,7 +50,7 @@ func (r *ContactDb) GetByAccountId(ctx context.Context, accountId string) ([]dom
 	var contacts []domain.Contact
 	result := r.DB.WithContext(ctx).Where("account_id = ?", accountId).Find(&contacts)
 	if result.Error != nil {
-		return nil, result.Error
+		return nil, mapDbError(result.Error)
 	}
 	return contacts, nil
 }
@@ -59,5 +60,5 @@ func (r *ContactDb) Upsert(ctx context.Context, contacts []domain.Contact) error
 		UpdateAll: true,
 	}).Create(&contacts)
 
-	return result.Error
+	return mapDbError(result.Error)
 }

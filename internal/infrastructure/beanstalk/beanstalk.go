@@ -2,18 +2,21 @@ package beanstalk
 
 import (
 	"context"
-	"github.com/beanstalkd/go-beanstalk"
+	"log"
 	"time"
+
+	"github.com/beanstalkd/go-beanstalk"
 )
 
 type Client struct {
 	tube *beanstalk.Tube
 }
 
-func NewSyncProducer(addr string, tubeName string) (*Client, error) {
+func NewSyncProducer(addr string, tubeName string) *Client {
 	conn, err := beanstalk.Dial("tcp", addr)
 	if err != nil {
-		return nil, err
+		log.Fatal("error connecting to beanstalk: ", err)
+		return nil
 	}
 
 	tube := &beanstalk.Tube{
@@ -21,7 +24,7 @@ func NewSyncProducer(addr string, tubeName string) (*Client, error) {
 		Name: tubeName,
 	}
 
-	return &Client{tube: tube}, nil
+	return &Client{tube: tube}
 }
 
 func (c *Client) Enqueue(ctx context.Context, body []byte, priority uint32, delay, ttr time.Duration) (uint64, error) {

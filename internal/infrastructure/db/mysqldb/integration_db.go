@@ -21,13 +21,13 @@ func NewIntegrationRepository(db *gorm.DB) *IntegrationDb {
 // Create - сохраняет новую интеграцию.
 func (r *IntegrationDb) Create(ctx context.Context, integration *domain.Integration) error {
 	result := r.DB.WithContext(ctx).Create(integration)
-	return result.Error
+	return mapDbError(result.Error)
 }
 
 // Update - обновляет существующую интеграцию.
 func (r *IntegrationDb) Update(ctx context.Context, integration *domain.Integration) error {
 	result := r.DB.WithContext(ctx).Save(integration)
-	return result.Error
+	return mapDbError(result.Error)
 }
 
 // Delete - удаляет интеграцию по ID.
@@ -36,7 +36,7 @@ func (r *IntegrationDb) Delete(ctx context.Context, id string) error {
 	if result.RowsAffected == 0 {
 		return errors.New("integration not found")
 	}
-	return result.Error
+	return mapDbError(result.Error)
 }
 
 // Get - возвращает интеграцию по ID.
@@ -44,7 +44,7 @@ func (r *IntegrationDb) Get(ctx context.Context, id string) (*domain.Integration
 	var integration domain.Integration
 	result := r.DB.WithContext(ctx).First(&integration, "id = ?", id)
 	if result.Error != nil {
-		return nil, result.Error
+		return nil, mapDbError(result.Error)
 	}
 	return &integration, nil
 }
@@ -54,7 +54,7 @@ func (r *IntegrationDb) GetByAccountId(ctx context.Context, accountId string) ([
 	var integrations []domain.Integration
 	result := r.DB.WithContext(ctx).Where("account_id = ?", accountId).Find(&integrations)
 	if result.Error != nil {
-		return nil, result.Error
+		return nil, mapDbError(result.Error)
 	}
 	return integrations, nil
 }

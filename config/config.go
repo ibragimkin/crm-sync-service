@@ -64,6 +64,7 @@ func LoadConfig() (*Config, error) {
 	beanstalkSyncTube := optionalGetEnv("BEANSTALK_SYNC_TUBE", "sync_contacts")
 
 	if errs != nil && errs.Len() > 0 {
+		log.Fatalf("failed to get enviromental variables: %s", errs.Error())
 		return nil, fmt.Errorf("failed to get enviromental variables: %s", errs.Error())
 	}
 

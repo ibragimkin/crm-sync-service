@@ -1,11 +1,13 @@
 package mysqldb
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"time"
 
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service"
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
 )
@@ -52,4 +54,16 @@ func Migrate(db *gorm.DB) error {
 		&domain.Integration{},
 		&domain.Contact{},
 	)
+}
+
+func mapDbError(err error) error {
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return fmt.Errorf("%w: ", service.ErrorNotFound)
+	}
+
+	if errors.Is(err, gorm.ErrDuplicatedKey) {
+		return fmt.Errorf("%w: ", service.ErrorConflict)
+	}
+
+	return err
 }

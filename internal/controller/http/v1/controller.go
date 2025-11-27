@@ -1,6 +1,7 @@
 package v1
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -33,9 +34,15 @@ func parseParameters(r *http.Request, keys []string) ([]string, error) {
 	return result, errs.ErrorOrNil()
 }
 
-// errorAndLog - логирует ошибку и записывает её в ответ.
+// errorAndLog - логирует ошибку и записывает её в ответ. Поправляет код ошибки при необходимости.
 // TODO: сделать полноценный логгер с уровнями.
-func errorAndLog(w http.ResponseWriter, errString string, code int) {
-	http.Error(w, errString, code)
-	log.Printf(errString)
+func errorAndLog(w http.ResponseWriter, err error, code int) {
+	switch {
+	case errors.Is(err, service.ErrorNotFound):
+		code = http.StatusNotFound
+	case errors.Is(err, service.ErrorConflict):
+		code = http.StatusConflict
+	}
+	http.Error(w, err.Error(), code)
+	log.Printf("%v: %s", code, err.Error())
 }

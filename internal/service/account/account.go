@@ -84,8 +84,8 @@ func (s *Service) DeleteAccount(ctx context.Context, account *domain.Account) er
 }
 
 // GetAccount - возвращает аккаунт по его ID.
-func (s *Service) GetAccount(ctx context.Context, account *domain.Account) (*domain.Account, error) {
-	account, err := s.accountRepo.Get(ctx, account.ID)
+func (s *Service) GetAccount(ctx context.Context, id string) (*domain.Account, error) {
+	account, err := s.accountRepo.Get(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("error getting account: %w", err)
 	}

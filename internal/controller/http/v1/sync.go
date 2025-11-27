@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"strings"
@@ -16,12 +17,12 @@ func (h *V1) SendContactsToUnisender(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id := chi.URLParam(r, "id")
 	if id == "" {
-		errorAndLog(w, "missing id", http.StatusBadRequest)
+		errorAndLog(w, fmt.Errorf("missing id"), http.StatusBadRequest)
 		return
 	}
 	err := h.syncService.SyncContactsToUnisender(ctx, id)
 	if err != nil {
-		errorAndLog(w, err.Error(), http.StatusBadRequest)
+		errorAndLog(w, err, http.StatusBadRequest)
 		return
 	}
 	w.WriteHeader(http.StatusOK)
@@ -31,12 +32,12 @@ func (h *V1) SyncContactsRequest(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id := chi.URLParam(r, "id")
 	if id == "" {
-		errorAndLog(w, "missing id", http.StatusBadRequest)
+		errorAndLog(w, fmt.Errorf("missing id"), http.StatusBadRequest)
 		return
 	}
 	err := h.syncService.FullSyncContactsRequest(ctx, id)
 	if err != nil {
-		errorAndLog(w, err.Error(), http.StatusBadRequest)
+		errorAndLog(w, err, http.StatusBadRequest)
 		return
 	}
 	w.WriteHeader(http.StatusAccepted)
@@ -46,10 +47,36 @@ func (h *V1) SyncContactsRequest(w http.ResponseWriter, r *http.Request) {
 // ContactWebhook - обрабатывает вебхук от amocrm на все возможные изменения контактов в системе (создание, изменение, удаление)
 func (h *V1) ContactWebhook(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
+	contact, op, err := parseRequest(r)
+	if err != nil {
+		errorAndLog(w, err, http.StatusBadRequest)
+		return
+	}
+	switch op {
+	case "add":
+		err := h.syncService.ContactCreatedHook(ctx, contact)
+		if err != nil {
+			errorAndLog(w, fmt.Errorf("error processing ADD webhook: %w", err), http.StatusBadRequest)
+			return
+		}
+	case "update", "delete":
+		err := h.syncService.UpdateContactHook(ctx, contact)
+		if err != nil {
+			errorAndLog(w, fmt.Errorf("error processing %s hook: %w", op, err), http.StatusBadRequest)
+			return
+		}
+	default:
+		errorAndLog(w, fmt.Errorf("unknown operation: %s", op), http.StatusBadRequest)
+		return
+	}
+	log.Printf("successful hook processing %s", op)
+	w.WriteHeader(http.StatusAccepted)
+}
+
+func parseRequest(r *http.Request) (*domain.Contact, string, error) {
 	bodyBytes, err := io.ReadAll(r.Body)
 	if err != nil {
-		errorAndLog(w, "error reading body: "+err.Error(), http.StatusBadRequest)
-		return
+		return nil, "", fmt.Errorf("error reading body: %w", err)
 	}
 	r.Body = io.NopCloser(bytes.NewReader(bodyBytes))
 	defer r.Body.Close()
@@ -57,42 +84,16 @@ func (h *V1) ContactWebhook(w http.ResponseWriter, r *http.Request) {
 	// вебхуки отправляют данные в x-www-form-urlencoded
 	values, err := url.ParseQuery(string(bodyBytes))
 	if err != nil {
-		errorAndLog(w, "Error parsing form-urlencoded: "+err.Error(), http.StatusBadRequest)
-		return
+		return nil, "", fmt.Errorf("error parsing form-urlencoded: %w", err)
 	}
 	contact, op, err := MapContact(values)
 	if err != nil {
-		errorAndLog(w, "Error parsing form-urlencoded: "+err.Error(), http.StatusBadRequest)
-		return
+		return nil, "", fmt.Errorf("error parsing form-urlencoded: %w", err)
 	}
-	switch op {
-	case "add":
-		err := h.syncService.ContactCreatedHook(ctx, contact)
-		if err != nil {
-			errorAndLog(w, fmt.Sprintf("error processing ADD webhook: %s", err.Error()), http.StatusBadRequest)
-			return
-		}
-	case "update":
-		err := h.syncService.UpdateContactHook(ctx, contact)
-		if err != nil {
-			errorAndLog(w, fmt.Sprintf("error processing UPDATE hook: %s", err.Error()), http.StatusBadRequest)
-			return
-		}
-	case "delete":
-		err := h.syncService.UpdateContactHook(ctx, contact)
-		if err != nil {
-			errorAndLog(w, fmt.Sprintf("error processing DELETE hook: %s", err.Error()), http.StatusBadRequest)
-			return
-		}
-	default:
-		errorAndLog(w, "unknown operation: "+op, http.StatusBadRequest)
-		return
-	}
-	fmt.Printf("successful hook processing %s", op)
-	w.WriteHeader(http.StatusAccepted)
+	return contact, op, nil
 }
 
-// Определяем тип операции по ключам: add / update / delete
+// detectContactsOp Определяет тип операции по ключам: add / update / delete
 func detectContactsOp(v url.Values) string {
 	ops := []string{"add", "update", "delete"}
 	for _, op := range ops {
@@ -106,7 +107,7 @@ func detectContactsOp(v url.Values) string {
 	return ""
 }
 
-// Вытаскиваем email из custom_fields по коду EMAIL
+// extractEmail Вытаскивает email из custom_fields по коду EMAIL
 func extractEmail(v url.Values, op string) string {
 	prefix := fmt.Sprintf("contacts[%s][0][custom_fields]", op)
 

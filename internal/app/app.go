@@ -50,10 +50,7 @@ func Run() {
 
 	authSvc := auth.NewService(accountRepo, integrationRepo, amocrmClient)
 	contactSvc := contact.NewService(accountRepo, authSvc, amocrmClient, contactRepo)
-	beanstalkClient, err := beanstalk.NewSyncProducer(cfg.BeanstalkURL, cfg.BeanstalkSyncTube)
-	if err != nil {
-		log.Fatalf("Error creating beanstalk client: %s\n", err)
-	}
+	beanstalkClient := beanstalk.NewSyncProducer(cfg.BeanstalkURL, cfg.BeanstalkSyncTube)
 	queueService := queue.NewService(beanstalkClient)
 	syncSvc := sync.NewService(accountRepo, contactSvc, unisenderClient, queueService)
 

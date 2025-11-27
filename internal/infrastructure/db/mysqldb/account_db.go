@@ -21,31 +21,54 @@ func NewAccountRepository(db *gorm.DB) *AccountDb {
 // Create - сохраняет новый аккаунт.
 func (r *AccountDb) Create(ctx context.Context, account *domain.Account) error {
 	result := r.DB.WithContext(ctx).Create(account)
-	return result.Error
+	if result.Error != nil {
+		return mapDbError(result.Error)
+	}
+	return nil
 }
 
 // Update - обновляет существующий аккаунт.
 func (r *AccountDb) Update(ctx context.Context, account *domain.Account) error {
 	result := r.DB.WithContext(ctx).Save(account)
-	return result.Error
+
+	if result.Error != nil {
+		return mapDbError(result.Error)
+	}
+
+	if result.RowsAffected == 0 {
+		return mapDbError(result.Error)
+	}
+
+	return nil
 }
 
 // Delete - удаляет аккаунт по ID.
 func (r *AccountDb) Delete(ctx context.Context, id string) error {
 	result := r.DB.WithContext(ctx).Delete(&domain.Account{}, "id = ?", id)
-	if result.RowsAffected == 0 {
-		return errors.New("account not found")
+
+	if result.Error != nil {
+		return mapDbError(result.Error)
 	}
-	return result.Error
+
+	if result.RowsAffected == 0 {
+		return mapDbError(result.Error)
+	}
+
+	return nil
 }
 
 // Get - возвращает аккаунт по ID.
 func (r *AccountDb) Get(ctx context.Context, id string) (*domain.Account, error) {
 	var account domain.Account
 	result := r.DB.WithContext(ctx).First(&account, "id = ?", id)
+
 	if result.Error != nil {
-		return nil, result.Error
+		if errors.Is(result.Error, gorm.ErrRecordNotFound) {
+			return nil, mapDbError(result.Error)
+		}
+		return nil, mapDbError(result.Error)
 	}
+
 	return &account, nil
 }
 
@@ -53,8 +76,10 @@ func (r *AccountDb) Get(ctx context.Context, id string) (*domain.Account, error)
 func (r *AccountDb) GetAll(ctx context.Context) ([]domain.Account, error) {
 	var accounts []domain.Account
 	result := r.DB.WithContext(ctx).Find(&accounts)
+
 	if result.Error != nil {
-		return nil, result.Error
+		return nil, mapDbError(result.Error)
 	}
+
 	return accounts, nil
 }
