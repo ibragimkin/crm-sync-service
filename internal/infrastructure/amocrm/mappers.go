@@ -22,7 +22,7 @@ func mapAmoToDomainContact(response *ContactsResponse) []domain.Contact {
 		}
 		if amoContact.Name != "" && email != "" {
 			contacts = append(contacts, domain.Contact{
-				ContactId: strconv.Itoa(int(amoContact.ID)),
+				ID:        strconv.Itoa(int(amoContact.ID)),
 				AccountId: response.Embedded.AccountID,
 				Name:      amoContact.Name,
 				Email:     email,

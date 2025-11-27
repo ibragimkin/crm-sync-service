@@ -88,7 +88,7 @@ func (h *V1) ContactWebhook(w http.ResponseWriter, r *http.Request) {
 		errorAndLog(w, "unknown operation: "+op, http.StatusBadRequest)
 		return
 	}
-
+	fmt.Printf("successful hook processing %s", op)
 	w.WriteHeader(http.StatusAccepted)
 }
 
@@ -142,7 +142,7 @@ func MapContact(values url.Values) (*domain.Contact, string, error) {
 	c := &domain.Contact{}
 
 	contactIdKey := fmt.Sprintf("contacts[%s][0][id]", op)
-	c.ContactId = values.Get(contactIdKey)
+	c.ID = values.Get(contactIdKey)
 
 	accountIdKey := fmt.Sprintf("contacts[%s][0][account_id]", op)
 	c.AccountId = values.Get(accountIdKey)

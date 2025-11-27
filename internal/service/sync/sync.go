@@ -94,7 +94,7 @@ func (s *Service) ContactCreatedHook(ctx context.Context, contact *domain.Contac
 	if err != nil {
 		return fmt.Errorf("failed to create contact: %w", err)
 	}
-	_, err = s.queueService.ProduceSyncContactJob(ctx, contact.AccountId, contact.ContactId)
+	_, err = s.queueService.ProduceSyncContactJob(ctx, contact.AccountId, contact.ID)
 	if err != nil {
 		return fmt.Errorf("failed to produce sync contact job: %w", err)
 	}
@@ -126,6 +126,10 @@ func (s *Service) UpdateContactHook(ctx context.Context, contact *domain.Contact
 	err := s.contactService.UpdateContact(ctx, contact)
 	if err != nil {
 		return fmt.Errorf("failed to update contact: %w", err)
+	}
+	_, err = s.queueService.ProduceSyncContactJob(ctx, contact.AccountId, contact.ID)
+	if err != nil {
+		return fmt.Errorf("failed to produce sync contact job: %w", err)
 	}
 	return nil
 }

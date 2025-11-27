@@ -5,6 +5,7 @@ import (
 
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 // ContactDb - реализация репозитория контактов с использованием GORM.
@@ -18,38 +19,45 @@ func NewContactRepository(db *gorm.DB) *ContactDb {
 }
 
 // Create - сохраняет новый контакт.
-func (r *ContactDb) Create(ctx context.Context, Contact *domain.Contact) error {
-	result := r.DB.WithContext(ctx).Create(Contact)
+func (r *ContactDb) Create(ctx context.Context, contact *domain.Contact) error {
+	result := r.DB.WithContext(ctx).Create(contact)
 	return result.Error
 }
 
 // Update - обновляет существующый контакт.
-func (r *ContactDb) Update(ctx context.Context, Contact *domain.Contact) error {
-	result := r.DB.WithContext(ctx).Save(Contact)
+func (r *ContactDb) Update(ctx context.Context, contact *domain.Contact) error {
+	result := r.DB.WithContext(ctx).
+		Model(&domain.Contact{}).
+		Where("id = ?", contact.ID).
+		Updates(contact)
+
 	return result.Error
 }
 
 // Get - возвращает контакт по ID.
 func (r *ContactDb) Get(ctx context.Context, id string) (*domain.Contact, error) {
-	var Contact domain.Contact
-	result := r.DB.WithContext(ctx).First(&Contact, "id = ?", id)
+	var contact domain.Contact
+	result := r.DB.WithContext(ctx).First(&contact, "id = ?", id)
 	if result.Error != nil {
 		return nil, result.Error
 	}
-	return &Contact, nil
+	return &contact, nil
 }
 
 // GetByAccountId - возвращает контакты, связанные с аккаунтом.
 func (r *ContactDb) GetByAccountId(ctx context.Context, accountId string) ([]domain.Contact, error) {
-	var Contacts []domain.Contact
-	result := r.DB.WithContext(ctx).Where("account_id = ?", accountId).Find(&Contacts)
+	var contacts []domain.Contact
+	result := r.DB.WithContext(ctx).Where("account_id = ?", accountId).Find(&contacts)
 	if result.Error != nil {
 		return nil, result.Error
 	}
-	return Contacts, nil
+	return contacts, nil
 }
 
 func (r *ContactDb) Upsert(ctx context.Context, contacts []domain.Contact) error {
-	result := r.DB.WithContext(ctx).Save(&contacts)
+	result := r.DB.WithContext(ctx).Clauses(clause.OnConflict{
+		UpdateAll: true,
+	}).Create(&contacts)
+
 	return result.Error
 }
