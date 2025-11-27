@@ -2,9 +2,11 @@ package beanstalk
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"time"
 
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/domain"
 	"github.com/beanstalkd/go-beanstalk"
 )
 
@@ -34,4 +36,17 @@ func (c *Client) Enqueue(ctx context.Context, body []byte, priority uint32, dela
 	}
 
 	return id, nil
+}
+
+func (c *Client) Get(ctx context.Context) (*domain.Contact, error) {
+	for {
+		beanstalk.Tube{}
+		c.tube.
+		_, body, err := c
+		if err != nil {
+			continue
+		}
+		fmt.Println("Got job:")
+		fmt.Println(string(body))
+	}
 }
