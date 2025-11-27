@@ -43,7 +43,7 @@ func NewService(repository AccountRepository, contactService service.Contact, un
 		queueService:      queueService,
 	}
 }
-func (s *Service) SyncContactsToUnisender(ctx context.Context, accountId string) error {
+func (s *Service) SyncContactsToUnisenderFromCRM(ctx context.Context, accountId string) error {
 	account, err := s.accountRepository.Get(ctx, accountId)
 	if err != nil {
 		return fmt.Errorf("failed to get account: %w", err)
@@ -130,6 +130,51 @@ func (s *Service) UpdateContactHook(ctx context.Context, contact *domain.Contact
 	_, err = s.queueService.ProduceSyncContactJob(ctx, contact.AccountId, contact.ID)
 	if err != nil {
 		return fmt.Errorf("failed to produce sync contact job: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) SendContactsToUnisender(ctx context.Context, accountId string) error {
+	account, err := s.accountRepository.Get(ctx, accountId)
+	if err != nil {
+		return fmt.Errorf("failed to get account: %w", err)
+	}
+	contacts, err := s.contactService.GetByAccountId(ctx, account.ID)
+	if err != nil {
+		return fmt.Errorf("failed to get contacts: %w", err)
+	}
+	err = s.unisenderClient.ImportContacts(ctx, account.UnisenderKey, contacts)
+	if err != nil {
+		return fmt.Errorf("failed to import contacts: %w", err)
+	}
+	for _, contact := range contacts {
+		contact.Synced = true
+	}
+	err = s.contactService.UpsertContacts(ctx, contacts)
+	if err != nil {
+		return fmt.Errorf("failed to update contacts: %w", err)
+	}
+	return nil
+}
+
+func (s *Service) SendContactToUnisender(ctx context.Context, contactId string) error {
+	contact, err := s.contactService.GetContact(ctx, contactId)
+	if err != nil {
+		return fmt.Errorf("failed to get contact: %w", err)
+	}
+	account, err := s.accountRepository.Get(ctx, contact.AccountId)
+	if err != nil {
+		return fmt.Errorf("failed to get account: %w", err)
+	}
+	contactSlice := []domain.Contact{*contact}
+	err = s.unisenderClient.ImportContacts(ctx, account.UnisenderKey, contactSlice)
+	if err != nil {
+		return fmt.Errorf("failed to import contacts: %w", err)
+	}
+	contact.Synced = true
+	err = s.contactService.UpdateContact(ctx, contact)
+	if err != nil {
+		return fmt.Errorf("failed to update contact: %w", err)
 	}
 	return nil
 }

@@ -10,9 +10,6 @@ type Client struct {
 }
 
 func NewClient(timeoutSeconds int) *Client {
-	if timeoutSeconds <= 0 {
-		timeoutSeconds = 5 // Значение по умолчанию.
-	}
 	return &Client{
 		http: &http.Client{
 			Timeout: time.Duration(timeoutSeconds) * time.Second,

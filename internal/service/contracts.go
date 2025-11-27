@@ -78,11 +78,13 @@ type (
 
 	// Sync - интерфейс сервиса для синхронизации контактов с внешним сервисом.
 	Sync interface {
-		SyncContactsToUnisender(ctx context.Context, accountId string) error
+		SyncContactsToUnisenderFromCRM(ctx context.Context, accountId string) error
 		UnsubscribeAccount(ctx context.Context, accountId string) error
 		FullSyncContactsRequest(ctx context.Context, accountId string) error
 		UpdateContactHook(ctx context.Context, contact *domain.Contact) error
 		ContactCreatedHook(ctx context.Context, contact *domain.Contact) error
+		SendContactsToUnisender(ctx context.Context, accountId string) error
+		SendContactToUnisender(ctx context.Context, contactId string) error
 	}
 
 	Queue interface {

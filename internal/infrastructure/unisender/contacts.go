@@ -20,7 +20,7 @@ func (u *Client) ImportContacts(ctx context.Context, apiKey string, contacts []d
 		return fmt.Errorf("%v: unisender can accept maximum 500 contacts, got %v", http.StatusBadRequest, len(contacts))
 	}
 	values := formUrlPathValues(apiKey, contacts)
-	values = addUrlPathValueActive(values, len(contacts))
+	values = addUrlPathValueActive(values, contacts)
 	valuesUrl := values.Encode()
 	urlStr := fmt.Sprintf("%s?%s", importContactsApiPath, valuesUrl)
 	return u.sendContacts(ctx, urlStr)
@@ -83,11 +83,15 @@ func formUrlPathValues(apiKey string, contacts []domain.Contact) *url.Values {
 	return &values
 }
 
-func addUrlPathValueActive(values *url.Values, listLength int) *url.Values {
+func addUrlPathValueActive(values *url.Values, contacts []domain.Contact) *url.Values {
 	values.Set("field_names[2]", "email_status")
 	// data
-	for i := 0; i < listLength; i++ {
-		values.Set(fmt.Sprintf("data[%d][2]", i), "active")
+	for i := 0; i < len(contacts); i++ {
+		status := "active"
+		if contacts[i].Deleted {
+			status = "inactive"
+		}
+		values.Set(fmt.Sprintf("data[%d][2]", i), status)
 	}
 	return values
 }

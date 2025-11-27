@@ -27,33 +27,29 @@ func Run() {
 	if err != nil {
 		log.Fatalf("Error loading config: %s\n", err)
 	}
+
+	// infrastructure:
 	dsn := cfg.DatabaseURL
-	database, err := mysqldb.ConnectWithRetry(dsn)
-	if err != nil {
-		log.Fatalf("Error connecting to database: %s\n", err)
-	}
-	err = mysqldb.Migrate(database)
-	if err != nil {
-		log.Fatalf("Error running migrations: %s", err)
-	} else {
-		log.Println("Database migration succeeded")
-	}
+	database, _ := mysqldb.ConnectWithRetry(dsn)
+	_ = mysqldb.Migrate(database)
 
 	accountRepo := mysqldb.NewAccountRepository(database)
 	integrationRepo := mysqldb.NewIntegrationRepository(database)
 	contactRepo := mysqldb.NewContactRepository(database)
-	accountSvc := account.NewService(accountRepo, integrationRepo)
-	integrationSvc := integration.NewService(integrationRepo, accountRepo)
 
 	amocrmClient := amocrm.NewClient(cfg.HttpTimeout)
 	unisenderClient := unisender.NewClient(cfg.HttpTimeout)
+	beanstalkClient := beanstalk.NewSyncProducer(cfg.BeanstalkURL, cfg.BeanstalkSyncTube)
 
+	// Services:
+	accountSvc := account.NewService(accountRepo, integrationRepo)
+	integrationSvc := integration.NewService(integrationRepo, accountRepo)
 	authSvc := auth.NewService(accountRepo, integrationRepo, amocrmClient)
 	contactSvc := contact.NewService(accountRepo, authSvc, amocrmClient, contactRepo)
-	beanstalkClient := beanstalk.NewSyncProducer(cfg.BeanstalkURL, cfg.BeanstalkSyncTube)
 	queueService := queue.NewService(beanstalkClient)
 	syncSvc := sync.NewService(accountRepo, contactSvc, unisenderClient, queueService)
 
+	// Controllers:
 	grpcServer := grpc.NewServer()
 
 	mygrpc.NewRouter(grpcServer, syncSvc)

@@ -1,4 +1,4 @@
-package producer
+package queue
 
 import (
 	"context"
@@ -15,15 +15,15 @@ const (
 	singleSyncJobType = "single_sync" // Один контакт
 )
 
-type ProducerClient interface {
+type QueueClient interface {
 	Enqueue(ctx context.Context, body []byte, priority uint32, delay, ttr time.Duration) (uint64, error)
 }
 
 type Service struct {
-	client ProducerClient
+	client QueueClient
 }
 
-func NewService(client ProducerClient) *Service {
+func NewService(client QueueClient) *Service {
 	return &Service{
 		client: client,
 	}
