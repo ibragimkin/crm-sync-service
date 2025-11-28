@@ -15,8 +15,9 @@ type Config struct {
 	HttpTimeout       int    // Таймаут для запросов в amocrm (в секундах). По умолчанию - 10сек.
 	DatabaseURL       string // URL для подключения к базе данных
 	GRPCPort          string // Порт для gRPC сервера. По умолчанию - 8091
-	BeanstalkURL      string
-	BeanstalkSyncTube string
+	BeanstalkURL      string // URL для подключения к beanstalk.
+	BeanstalkSyncTube string // Название канала в beanstalk.
+	WorkerMaxFail     int    // Макс. кол-во подряд ошибок выполнения задач у воркера. По умолчанию - 5.
 }
 
 // mustGetEnv получает значение обязательной переменной окружения или возвращает ошибку если она пустая
@@ -63,9 +64,14 @@ func LoadConfig() (*Config, error) {
 
 	beanstalkSyncTube := optionalGetEnv("BEANSTALK_SYNC_TUBE", "sync_contacts")
 
+	workerMaxFailStr := optionalGetEnv("WORKER_MAX_FAIL", "5")
+	workerMaxFail, err := strconv.Atoi(workerMaxFailStr)
+	if err != nil {
+		errs = multierror.Append(errs, err)
+	}
+	
 	if errs != nil && errs.Len() > 0 {
 		log.Fatalf("failed to get enviromental variables: %s", errs.Error())
-		return nil, fmt.Errorf("failed to get enviromental variables: %s", errs.Error())
 	}
 
 	return &Config{
@@ -75,5 +81,6 @@ func LoadConfig() (*Config, error) {
 		GRPCPort:          grpcPort,
 		BeanstalkURL:      beanstalkUrl,
 		BeanstalkSyncTube: beanstalkSyncTube,
+		WorkerMaxFail:     workerMaxFail,
 	}, nil
 }

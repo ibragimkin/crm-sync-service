@@ -17,7 +17,7 @@ import (
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/auth"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/contact"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/integration"
-	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/queue"
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/producer"
 	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service/sync"
 	"google.golang.org/grpc"
 )
@@ -46,14 +46,14 @@ func Run() {
 	integrationSvc := integration.NewService(integrationRepo, accountRepo)
 	authSvc := auth.NewService(accountRepo, integrationRepo, amocrmClient)
 	contactSvc := contact.NewService(accountRepo, authSvc, amocrmClient, contactRepo)
-	queueService := queue.NewService(beanstalkClient)
-	syncSvc := sync.NewService(accountRepo, contactSvc, unisenderClient, queueService)
+	queueService := producer.NewService(contactSvc, beanstalkClient)
+	syncSvc := sync.NewService(accountRepo, contactSvc, unisenderClient)
 
 	// Controllers:
 	grpcServer := grpc.NewServer()
 
 	mygrpc.NewRouter(grpcServer, syncSvc)
-	httpRouter := http.NewRouter(accountSvc, integrationSvc, authSvc, contactSvc, syncSvc)
+	httpRouter := http.NewRouter(accountSvc, integrationSvc, authSvc, contactSvc, syncSvc, queueService)
 
 	errCh := make(chan error, 2)
 

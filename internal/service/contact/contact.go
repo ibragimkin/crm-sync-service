@@ -38,6 +38,16 @@ type Service struct {
 	crmClient   CRMClient
 }
 
+// NewService - создаёт сервис для получения контактов.
+func NewService(accountRepository AccountRepository, authService service.Auth, crmClient CRMClient, repository ContactRepository) *Service {
+	return &Service{
+		accountRepo: accountRepository,
+		authService: authService,
+		crmClient:   crmClient,
+		contactRepo: repository,
+	}
+}
+
 func (s *Service) CreateContact(ctx context.Context, contact *domain.Contact) error {
 	err := s.contactRepo.Create(ctx, contact)
 	if err != nil {
@@ -52,16 +62,6 @@ func (s *Service) UpdateContact(ctx context.Context, contact *domain.Contact) er
 		return fmt.Errorf("failed to update contact: %w", err)
 	}
 	return nil
-}
-
-// NewService - создаёт сервис для получения контактов.
-func NewService(accountRepository AccountRepository, authService service.Auth, crmClient CRMClient, repository ContactRepository) *Service {
-	return &Service{
-		accountRepo: accountRepository,
-		authService: authService,
-		crmClient:   crmClient,
-		contactRepo: repository,
-	}
 }
 
 // GetByAccountIdFromCRM - возвращает все контакты для указанного аккаунта из CRM, обновляя токен при необходимости.
@@ -83,10 +83,14 @@ func (s *Service) GetByAccountIdFromCRM(ctx context.Context, accountId string) (
 	if err != nil {
 		return nil, err
 	}
-
+	err = s.contactRepo.Upsert(ctx, contacts)
+	if err != nil {
+		return nil, err
+	}
 	return contacts, nil
 }
 
+// GetByAccountId - получает все контакты аккаунта из БД.
 func (s *Service) GetByAccountId(ctx context.Context, accountId string) ([]domain.Contact, error) {
 	contacts, err := s.contactRepo.GetByAccountId(ctx, accountId)
 	if err != nil {
@@ -95,6 +99,7 @@ func (s *Service) GetByAccountId(ctx context.Context, accountId string) ([]domai
 	return contacts, nil
 }
 
+// UpsertContacts - сохраняет слайс контактов в БД.
 func (s *Service) UpsertContacts(ctx context.Context, contacts []domain.Contact) error {
 	err := s.contactRepo.Upsert(ctx, contacts)
 	if err != nil {
@@ -103,6 +108,7 @@ func (s *Service) UpsertContacts(ctx context.Context, contacts []domain.Contact)
 	return nil
 }
 
+// GetContact - получает контакт  по его айди.
 func (s *Service) GetContact(ctx context.Context, contactId string) (*domain.Contact, error) {
 	contact, err := s.contactRepo.Get(ctx, contactId)
 	if err != nil {

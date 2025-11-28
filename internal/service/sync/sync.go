@@ -31,18 +31,18 @@ type UnisenderClient interface {
 type Service struct {
 	accountRepository AccountRepository
 	contactService    service.Contact
-	queueService      service.Queue
 	unisenderClient   UnisenderClient
 }
 
-func NewService(repository AccountRepository, contactService service.Contact, unisenderClient UnisenderClient, queueService service.Queue) *Service {
+func NewService(repository AccountRepository, contactService service.Contact, unisenderClient UnisenderClient) *Service {
 	return &Service{
 		accountRepository: repository,
 		contactService:    contactService,
 		unisenderClient:   unisenderClient,
-		queueService:      queueService,
 	}
 }
+
+// SyncContactsToUnisenderFromCRM - синхронизирует контакты из amoCRM в Unisender, БЕЗ участия воркера.
 func (s *Service) SyncContactsToUnisenderFromCRM(ctx context.Context, accountId string) error {
 	account, err := s.accountRepository.Get(ctx, accountId)
 	if err != nil {
@@ -67,6 +67,7 @@ func (s *Service) SyncContactsToUnisenderFromCRM(ctx context.Context, accountId 
 	return nil
 }
 
+// UnsubscribeAccount - помечает аккаунт отписанным, помечает все его контакты в Unisender 'inactive'.
 func (s *Service) UnsubscribeAccount(ctx context.Context, accountId string) error {
 	account, err := s.accountRepository.Get(ctx, accountId)
 	if err != nil {
@@ -88,58 +89,13 @@ func (s *Service) UnsubscribeAccount(ctx context.Context, accountId string) erro
 	return nil
 }
 
-func (s *Service) ContactCreatedHook(ctx context.Context, contact *domain.Contact) error {
-	contact.Synced = false
-	err := s.contactService.CreateContact(ctx, contact)
-	if err != nil {
-		return fmt.Errorf("failed to create contact: %w", err)
-	}
-	_, err = s.queueService.ProduceSyncContactJob(ctx, contact.AccountId, contact.ID)
-	if err != nil {
-		return fmt.Errorf("failed to produce sync contact job: %w", err)
-	}
-	return nil
-}
-
-func (s *Service) FullSyncContactsRequest(ctx context.Context, accountId string) error {
-	_, err := s.accountRepository.Get(ctx, accountId)
-	if err != nil {
-		return fmt.Errorf("failed to get contactt: %w", err)
-	}
-	contacts, err := s.contactService.GetByAccountIdFromCRM(ctx, accountId)
-	if err != nil {
-		return fmt.Errorf("failed to get contacts: %w", err)
-	}
-	err = s.contactService.UpsertContacts(ctx, contacts)
-	if err != nil {
-		return fmt.Errorf("failed to upsert contacts: %w", err)
-	}
-	_, err = s.queueService.ProduceImportContactsJob(ctx, accountId)
-	if err != nil {
-		return fmt.Errorf("failed to produce import contacts job: %w", err)
-	}
-	return nil
-}
-
-func (s *Service) UpdateContactHook(ctx context.Context, contact *domain.Contact) error {
-	contact.Synced = false
-	err := s.contactService.UpdateContact(ctx, contact)
-	if err != nil {
-		return fmt.Errorf("failed to update contact: %w", err)
-	}
-	_, err = s.queueService.ProduceSyncContactJob(ctx, contact.AccountId, contact.ID)
-	if err != nil {
-		return fmt.Errorf("failed to produce sync contact job: %w", err)
-	}
-	return nil
-}
-
+// SendContactsToUnisender - отправляет контакты в Unisender по accountId. Меняет их статусы synced=true
 func (s *Service) SendContactsToUnisender(ctx context.Context, accountId string) error {
 	account, err := s.accountRepository.Get(ctx, accountId)
 	if err != nil {
 		return fmt.Errorf("failed to get account: %w", err)
 	}
-	contacts, err := s.contactService.GetByAccountId(ctx, account.ID)
+	contacts, err := s.contactService.GetByAccountIdFromCRM(ctx, account.ID)
 	if err != nil {
 		return fmt.Errorf("failed to get contacts: %w", err)
 	}
@@ -147,8 +103,8 @@ func (s *Service) SendContactsToUnisender(ctx context.Context, accountId string)
 	if err != nil {
 		return fmt.Errorf("failed to import contacts: %w", err)
 	}
-	for _, contact := range contacts {
-		contact.Synced = true
+	for i := range contacts {
+		contacts[i].Synced = true
 	}
 	err = s.contactService.UpsertContacts(ctx, contacts)
 	if err != nil {
@@ -157,7 +113,8 @@ func (s *Service) SendContactsToUnisender(ctx context.Context, accountId string)
 	return nil
 }
 
-func (s *Service) SendContactToUnisender(ctx context.Context, contactId string) error {
+// SendOneContactToUnisender - отправляет контакт в Unisender по contactId и помечает их synced=true.
+func (s *Service) SendOneContactToUnisender(ctx context.Context, contactId string) error {
 	contact, err := s.contactService.GetContact(ctx, contactId)
 	if err != nil {
 		return fmt.Errorf("failed to get contact: %w", err)

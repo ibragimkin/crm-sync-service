@@ -16,10 +16,12 @@ type V1 struct {
 	authService        service.Auth
 	contactService     service.Contact
 	syncService        service.Sync
+	producerService    service.Producer
 }
 
 // Utility:
 
+// parseParameters - парсит запросы, где несколько ключей в форме ?a=x&b=x&c=x
 func parseParameters(r *http.Request, keys []string) ([]string, error) {
 	errs := &multierror.Error{}
 	result := make([]string, 0)
@@ -42,6 +44,8 @@ func errorAndLog(w http.ResponseWriter, err error, code int) {
 		code = http.StatusNotFound
 	case errors.Is(err, service.ErrorConflict):
 		code = http.StatusConflict
+	case errors.Is(err, service.ErrorTimeout):
+		code = http.StatusRequestTimeout
 	}
 	http.Error(w, err.Error(), code)
 	log.Printf("%v: %s", code, err.Error())

@@ -10,7 +10,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 )
 
-func NewRouter(accountSvc service.Account, integrationSvc service.Integration, authSvc service.Auth, contactSvc service.Contact, syncSvc service.Sync) http.Handler {
+func NewRouter(accountSvc service.Account, integrationSvc service.Integration, authSvc service.Auth, contactSvc service.Contact, syncSvc service.Sync, producerSvc service.Producer) http.Handler {
 	r := chi.NewRouter()
 
 	r.Use(middleware.RequestID)
@@ -22,7 +22,7 @@ func NewRouter(accountSvc service.Account, integrationSvc service.Integration, a
 		_, _ = w.Write([]byte("OK"))
 	})
 
-	v1.NewRoutes(r, accountSvc, integrationSvc, authSvc, contactSvc, syncSvc)
+	v1.NewRoutes(r, accountSvc, integrationSvc, authSvc, contactSvc, syncSvc, producerSvc)
 
 	return r
 }

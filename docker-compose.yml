@@ -18,6 +18,20 @@ services:
       fullstack-mysql:
         condition: service_healthy
 
+  cli:
+    build:
+      context: .
+      dockerfile: cli.Dockerfile
+    environment:
+      HTTP_PORT: ${HTTP_PORT}
+      DATABASE_URL: ${DATABASE_URL}
+      GRPC_PORT: ${GRPC_PORT}
+      BEANSTALK_URL: ${BEANSTALK_URL}
+    depends_on:
+      - account-service
+    networks:
+      - fullstack
+
   fullstack-mysql:
     image: mysql:8.0
     container_name: full_db_mysql

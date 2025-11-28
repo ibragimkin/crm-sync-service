@@ -80,15 +80,20 @@ type (
 	Sync interface {
 		SyncContactsToUnisenderFromCRM(ctx context.Context, accountId string) error
 		UnsubscribeAccount(ctx context.Context, accountId string) error
+
+		SendContactsToUnisender(ctx context.Context, accountId string) error
+		SendOneContactToUnisender(ctx context.Context, contactId string) error
+	}
+
+	Producer interface {
+		ProduceSyncContactJob(ctx context.Context, accountId, contactId string) (uint64, error)
+		ProduceImportContactsJob(ctx context.Context, accountId string) (uint64, error)
 		FullSyncContactsRequest(ctx context.Context, accountId string) error
 		UpdateContactHook(ctx context.Context, contact *domain.Contact) error
 		ContactCreatedHook(ctx context.Context, contact *domain.Contact) error
-		SendContactsToUnisender(ctx context.Context, accountId string) error
-		SendContactToUnisender(ctx context.Context, contactId string) error
 	}
 
-	Queue interface {
-		ProduceSyncContactJob(ctx context.Context, accountId, contactId string) (uint64, error)
-		ProduceImportContactsJob(ctx context.Context, accountId string) (uint64, error)
+	Consumer interface {
+		DoJob(ctx context.Context) error
 	}
 )

@@ -13,14 +13,14 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-func (h *V1) SendContactsToUnisender(w http.ResponseWriter, r *http.Request) {
+func (h *V1) SendContactsToUnisenderFromCRM(w http.ResponseWriter, r *http.Request) {
 	ctx := r.Context()
 	id := chi.URLParam(r, "id")
 	if id == "" {
 		errorAndLog(w, fmt.Errorf("missing id"), http.StatusBadRequest)
 		return
 	}
-	err := h.syncService.SyncContactsToUnisender(ctx, id)
+	err := h.syncService.SyncContactsToUnisenderFromCRM(ctx, id)
 	if err != nil {
 		errorAndLog(w, err, http.StatusBadRequest)
 		return
@@ -35,7 +35,7 @@ func (h *V1) SyncContactsRequest(w http.ResponseWriter, r *http.Request) {
 		errorAndLog(w, fmt.Errorf("missing id"), http.StatusBadRequest)
 		return
 	}
-	err := h.syncService.FullSyncContactsRequest(ctx, id)
+	err := h.producerService.FullSyncContactsRequest(ctx, id)
 	if err != nil {
 		errorAndLog(w, err, http.StatusBadRequest)
 		return
@@ -54,13 +54,20 @@ func (h *V1) ContactWebhook(w http.ResponseWriter, r *http.Request) {
 	}
 	switch op {
 	case "add":
-		err := h.syncService.ContactCreatedHook(ctx, contact)
+		err := h.producerService.ContactCreatedHook(ctx, contact)
 		if err != nil {
 			errorAndLog(w, fmt.Errorf("error processing ADD webhook: %w", err), http.StatusBadRequest)
 			return
 		}
-	case "update", "delete":
-		err := h.syncService.UpdateContactHook(ctx, contact)
+	case "update":
+		err := h.producerService.UpdateContactHook(ctx, contact)
+		if err != nil {
+			errorAndLog(w, fmt.Errorf("error processing %s hook: %w", op, err), http.StatusBadRequest)
+			return
+		}
+	case "delete":
+		contact.Deleted = true
+		err := h.producerService.UpdateContactHook(ctx, contact)
 		if err != nil {
 			errorAndLog(w, fmt.Errorf("error processing %s hook: %w", op, err), http.StatusBadRequest)
 			return

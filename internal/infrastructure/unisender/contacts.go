@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 	"net/http"
 	"net/url"
 
@@ -43,12 +42,6 @@ func (u *Client) sendContacts(ctx context.Context, urlStr string) error {
 	if err := json.NewDecoder(resp.Body).Decode(&response); err != nil {
 		return fmt.Errorf("%v: failed to parse response: %w", http.StatusInternalServerError, err)
 	}
-	jsonString, err := json.Marshal(response)
-	if err != nil {
-		return fmt.Errorf("%v: failed to parse response: %w", http.StatusInternalServerError, err)
-	}
-	log.Println(string(jsonString))
-
 	if resp.StatusCode >= 400 {
 		return fmt.Errorf("%v: error from Unisender: %s", resp.StatusCode, response.Result.Log)
 	}

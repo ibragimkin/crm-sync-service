@@ -1,14 +1,18 @@
 package beanstalk
 
 import (
+	"errors"
+	"fmt"
 	"log"
 	"time"
 
+	"git.amocrm.ru/ibrkindarov/go-dev-school/account-service/internal/service"
 	"github.com/beanstalkd/go-beanstalk"
 )
 
 type Consumer struct {
 	tubeSet *beanstalk.TubeSet
+	conn    *beanstalk.Conn
 }
 
 func NewConsumer(addr string, tubeName string) *Consumer {
@@ -17,13 +21,20 @@ func NewConsumer(addr string, tubeName string) *Consumer {
 		log.Fatalf("Error connecting to beanstalk: %v", err)
 	}
 	tubeSet := beanstalk.NewTubeSet(conn, tubeName)
-	return &Consumer{tubeSet: tubeSet}
+	return &Consumer{tubeSet: tubeSet, conn: conn}
 }
 
-func (consumer *Consumer) Get(timeoutSeconds int) ([]byte, error) {
-	_, body, err := consumer.tubeSet.Reserve(time.Duration(timeoutSeconds) * time.Second)
+func (c *Consumer) GetJob(timeoutSeconds int) ([]byte, error) {
+	id, body, err := c.tubeSet.Reserve(time.Duration(timeoutSeconds) * time.Second)
 	if err != nil {
-		return nil, err
+		if errors.Is(err, beanstalk.ErrTimeout) {
+			return nil, service.ErrorTimeout
+		}
+		return nil, fmt.Errorf("error reserving job: %v", err)
+	}
+	err = c.conn.Delete(id)
+	if err != nil {
+		return nil, fmt.Errorf("error deleting job: %v", err)
 	}
 	return body, nil
 }

@@ -5,13 +5,14 @@ import (
 	"github.com/go-chi/chi/v5"
 )
 
-func NewRoutes(r chi.Router, accountService service.Account, integrationService service.Integration, authService service.Auth, contactService service.Contact, syncService service.Sync) {
+func NewRoutes(r chi.Router, accountService service.Account, integrationService service.Integration, authService service.Auth, contactService service.Contact, syncService service.Sync, producerService service.Producer) {
 	h := V1{
 		accountService:     accountService,
 		integrationService: integrationService,
 		authService:        authService,
 		contactService:     contactService,
 		syncService:        syncService,
+		producerService:    producerService,
 	}
 
 	AddSwagger(r)
@@ -26,7 +27,7 @@ func NewRoutes(r chi.Router, accountService service.Account, integrationService 
 		r.Get("/{id}/contacts", h.GetAllContacts)
 		r.Get("/{accountId}/integrations", h.GetIntegrationByAccountID)
 		r.Post("/unisender", h.AddUnisenderKey)
-		r.Get("/{id}/contacts/unisender", h.SendContactsToUnisender)
+		r.Get("/{id}/contacts/unisender", h.SendContactsToUnisenderFromCRM)
 		r.Get("/{id}/contacts/unisender/request", h.SyncContactsRequest)
 		r.Post("/webhook", h.ContactWebhook)
 	})
